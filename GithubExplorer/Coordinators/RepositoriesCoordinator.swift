@@ -28,7 +28,10 @@ final class RepositoriesCoordinator {
     }
 
     func showDetail(for repository: Repository) {
-        // Will be implemented with SwiftUI detail view in next task
+        let viewModel = RepositoryDetailViewModel(repository: repository)
+        let detailView = RepositoryDetailView(viewModel: viewModel)
+        let hostingController = UIHostingController(rootView: detailView)
+        self.navigationController.pushViewController(hostingController, animated: true)
     }
 }
 

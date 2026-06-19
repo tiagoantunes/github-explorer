@@ -75,9 +75,15 @@ final class RepositoriesViewController: UIViewController {
         self.title = "Github Repositories"
         self.view.backgroundColor = .systemBackground
 
+        // Keep large title display mode
+        self.navigationItem.largeTitleDisplayMode = .always
+
         self.navigationItem.searchController = self.searchController
         self.navigationItem.hidesSearchBarWhenScrolling = false
         self.definesPresentationContext = true
+
+        // Setup pull-to-refresh
+        self.setupRefreshControl()
 
         self.view.addSubview(self.collectionView)
         self.view.addSubview(self.activityIndicator)
@@ -91,6 +97,35 @@ final class RepositoriesViewController: UIViewController {
             self.activityIndicator.centerXAnchor.constraint(equalTo: self.view.centerXAnchor),
             self.activityIndicator.centerYAnchor.constraint(equalTo: self.view.centerYAnchor)
         ])
+    }
+
+    private func setupRefreshControl() {
+        let refreshControl = UIRefreshControl()
+        refreshControl.addTarget(self, action: #selector(handleRefresh), for: .valueChanged)
+
+        // Configure for smooth progressive appearance
+        refreshControl.tintColor = .systemBlue
+
+        self.collectionView.refreshControl = refreshControl
+
+        // Ensure collection view allows bouncing and alwaysBounceVertical
+        self.collectionView.alwaysBounceVertical = true
+    }
+
+    @objc private func handleRefresh() {
+        Task { @MainActor in
+            // If search is active, refresh search results
+            if let searchText = self.searchController.searchBar.text, !searchText.isEmpty {
+                await self.viewModel.searchRepositories(language: searchText)
+            } else {
+                // Otherwise refresh all repositories
+                await self.viewModel.loadRepositories()
+            }
+
+            // End refreshing after data is loaded
+            self.collectionView.refreshControl?.endRefreshing()
+            self.updateUI()
+        }
     }
 
     private func createLayout() -> UICollectionViewLayout {

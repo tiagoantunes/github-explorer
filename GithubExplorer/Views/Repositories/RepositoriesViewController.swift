@@ -28,6 +28,14 @@ final class RepositoriesViewController: UIViewController {
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.register(RepositoryCell.self, forCellWithReuseIdentifier: RepositoryCell.reuseIdentifier)
+
+        // Configure for proper pull-to-refresh behavior
+        collectionView.alwaysBounceVertical = true
+        collectionView.contentInsetAdjustmentBehavior = .automatic
+
+        // Disable scrollsToTop temporarily while refreshing to prevent conflicts
+        collectionView.scrollsToTop = true
+
         return collectionView
     }()
 
@@ -46,7 +54,103 @@ final class RepositoriesViewController: UIViewController {
         return indicator
     }()
 
+    private lazy var emptyStateView: UIView = {
+        let view = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .systemBackground
+
+        let stackView = UIStackView()
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        stackView.axis = .vertical
+        stackView.spacing = 16
+        stackView.alignment = .center
+
+        let imageView = UIImageView(image: UIImage(systemName: "tray"))
+        imageView.tintColor = .systemGray
+        imageView.contentMode = .scaleAspectFit
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+
+        let label = UILabel()
+        label.text = "No repositories found"
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.textColor = .systemGray
+        label.textAlignment = .center
+
+        stackView.addArrangedSubview(imageView)
+        stackView.addArrangedSubview(label)
+
+        view.addSubview(stackView)
+
+        NSLayoutConstraint.activate([
+            imageView.widthAnchor.constraint(equalToConstant: 60),
+            imageView.heightAnchor.constraint(equalToConstant: 60),
+
+            stackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        ])
+
+        view.isHidden = true
+        return view
+    }()
+
+    private lazy var errorStateView: UIView = {
+        let view = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .systemBackground
+
+        let stackView = UIStackView()
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        stackView.axis = .vertical
+        stackView.spacing = 16
+        stackView.alignment = .center
+
+        let imageView = UIImageView(image: UIImage(systemName: "exclamationmark.triangle"))
+        imageView.tintColor = .systemRed
+        imageView.contentMode = .scaleAspectFit
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+
+        let titleLabel = UILabel()
+        titleLabel.text = "Something went wrong"
+        titleLabel.font = .preferredFont(forTextStyle: .headline)
+        titleLabel.textColor = .label
+        titleLabel.textAlignment = .center
+
+        let messageLabel = UILabel()
+        messageLabel.font = .preferredFont(forTextStyle: .subheadline)
+        messageLabel.textColor = .systemGray
+        messageLabel.textAlignment = .center
+        messageLabel.numberOfLines = 0
+        messageLabel.tag = 100 // Tag to update message later
+
+        let retryButton = UIButton(type: .system)
+        retryButton.setTitle("Retry", for: .normal)
+        retryButton.addTarget(self, action: #selector(handleRetry), for: .touchUpInside)
+
+        stackView.addArrangedSubview(imageView)
+        stackView.addArrangedSubview(titleLabel)
+        stackView.addArrangedSubview(messageLabel)
+        stackView.addArrangedSubview(retryButton)
+
+        view.addSubview(stackView)
+
+        NSLayoutConstraint.activate([
+            imageView.widthAnchor.constraint(equalToConstant: 60),
+            imageView.heightAnchor.constraint(equalToConstant: 60),
+
+            messageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
+
+            stackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            stackView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 20),
+            stackView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -20)
+        ])
+
+        view.isHidden = true
+        return view
+    }()
+
     private var searchWorkItem: DispatchWorkItem?
+    private var isManuallyRefreshing = false
 
     // MARK: - Initialization
 
@@ -82,17 +186,29 @@ final class RepositoriesViewController: UIViewController {
         self.navigationItem.hidesSearchBarWhenScrolling = false
         self.definesPresentationContext = true
 
+        self.view.addSubview(self.collectionView)
+        self.view.addSubview(self.emptyStateView)
+        self.view.addSubview(self.errorStateView)
+        self.view.addSubview(self.activityIndicator)
+
         // Setup pull-to-refresh
         self.setupRefreshControl()
-
-        self.view.addSubview(self.collectionView)
-        self.view.addSubview(self.activityIndicator)
 
         NSLayoutConstraint.activate([
             self.collectionView.topAnchor.constraint(equalTo: self.view.topAnchor),
             self.collectionView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             self.collectionView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
             self.collectionView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
+
+            self.emptyStateView.topAnchor.constraint(equalTo: self.view.topAnchor),
+            self.emptyStateView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
+            self.emptyStateView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
+            self.emptyStateView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
+
+            self.errorStateView.topAnchor.constraint(equalTo: self.view.topAnchor),
+            self.errorStateView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
+            self.errorStateView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
+            self.errorStateView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
 
             self.activityIndicator.centerXAnchor.constraint(equalTo: self.view.centerXAnchor),
             self.activityIndicator.centerYAnchor.constraint(equalTo: self.view.centerYAnchor)
@@ -101,30 +217,35 @@ final class RepositoriesViewController: UIViewController {
 
     private func setupRefreshControl() {
         let refreshControl = UIRefreshControl()
+        refreshControl.tintColor = .label // Matches the app's text color for better integration
         refreshControl.addTarget(self, action: #selector(handleRefresh), for: .valueChanged)
-
-        // Configure for smooth progressive appearance
-        refreshControl.tintColor = .systemBlue
-
         self.collectionView.refreshControl = refreshControl
-
-        // Ensure collection view allows bouncing and alwaysBounceVertical
-        self.collectionView.alwaysBounceVertical = true
     }
 
     @objc private func handleRefresh() {
-        Task { @MainActor in
-            // If search is active, refresh search results
+        // This is called by UIRefreshControl when it enters refreshing state
+        // But we don't want to start the request yet - wait for finger release
+        // We'll trigger the actual refresh in scrollViewDidEndDragging
+    }
+
+    private func performActualRefresh() {
+        guard !self.isManuallyRefreshing else { return }
+        self.isManuallyRefreshing = true
+
+        Task {
+            // Perform the refresh operation
             if let searchText = self.searchController.searchBar.text, !searchText.isEmpty {
                 await self.viewModel.searchRepositories(language: searchText)
             } else {
-                // Otherwise refresh all repositories
                 await self.viewModel.loadRepositories()
             }
 
-            // End refreshing after data is loaded
-            self.collectionView.refreshControl?.endRefreshing()
-            self.updateUI()
+            // End refreshing after async operation completes
+            await MainActor.run {
+                self.collectionView.refreshControl?.endRefreshing()
+                self.isManuallyRefreshing = false
+                self.updateUI()
+            }
         }
     }
 
@@ -165,39 +286,73 @@ final class RepositoriesViewController: UIViewController {
     // MARK: - UI Updates
 
     private func updateUI() {
-        if self.viewModel.isLoading {
+        let hasRepositories = !self.viewModel.repositories.isEmpty
+        let hasError = self.viewModel.errorMessage != nil
+        let isLoading = self.viewModel.isLoading
+
+        // Show/hide appropriate views based on state
+        if isLoading && !hasRepositories {
+            // Initial loading - show spinner
             self.activityIndicator.startAnimating()
-        } else {
+            self.collectionView.isHidden = true
+            self.emptyStateView.isHidden = true
+            self.errorStateView.isHidden = true
+        } else if hasError && !hasRepositories {
+            // Error state - show error view
             self.activityIndicator.stopAnimating()
-        }
+            self.collectionView.isHidden = true
+            self.emptyStateView.isHidden = true
+            self.errorStateView.isHidden = false
 
-        self.collectionView.reloadData()
+            // Update error message
+            if let messageLabel = self.errorStateView.viewWithTag(100) as? UILabel {
+                messageLabel.text = self.viewModel.errorMessage
+            }
+        } else if !hasRepositories && !isLoading {
+            // Empty state - show empty view
+            self.activityIndicator.stopAnimating()
+            self.collectionView.isHidden = true
+            self.emptyStateView.isHidden = false
+            self.errorStateView.isHidden = true
+        } else {
+            // Has repositories - show collection view
+            self.activityIndicator.stopAnimating()
+            self.collectionView.isHidden = false
+            self.emptyStateView.isHidden = true
+            self.errorStateView.isHidden = true
+            self.collectionView.reloadData()
 
-        if let errorMessage = self.viewModel.errorMessage {
-            self.showError(errorMessage)
+            // If there's an error but we have repositories (e.g., refresh failed)
+            // Show an alert instead of full error screen
+            if hasError, let errorMessage = self.viewModel.errorMessage {
+                self.showErrorAlert(errorMessage)
+            }
         }
     }
 
-    private func showError(_ message: String) {
+    private func showErrorAlert(_ message: String) {
         let alert = UIAlertController(
             title: "Error",
             message: message,
             preferredStyle: .alert
         )
 
-        alert.addAction(UIAlertAction(title: "Retry", style: .default) { [weak self] _ in
-            self?.viewModel.clearError()
-            Task {
-                await self?.viewModel.loadRepositories()
-                self?.updateUI()
-            }
-        })
-
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in
             self?.viewModel.clearError()
         })
 
-        self.present(alert, animated: true)
+        // Only present if not already presenting
+        if self.presentedViewController == nil {
+            self.present(alert, animated: true)
+        }
+    }
+
+    @objc private func handleRetry() {
+        self.viewModel.clearError()
+        Task {
+            await self.viewModel.loadRepositories()
+            self.updateUI()
+        }
     }
 }
 
@@ -229,6 +384,18 @@ extension RepositoriesViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let repository = self.viewModel.repositories[indexPath.item]
         self.delegate?.repositoriesViewController(self, didSelectRepository: repository)
+    }
+
+    // MARK: - Pull-to-refresh handling
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        guard let refreshControl = self.collectionView.refreshControl else { return }
+
+        // Check if refresh control is refreshing (user pulled past threshold)
+        if refreshControl.isRefreshing && !self.isManuallyRefreshing {
+            // Now that finger is released, perform the actual refresh
+            self.performActualRefresh()
+        }
     }
 }
 

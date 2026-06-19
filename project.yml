@@ -37,3 +37,4 @@ targets:
       - target: GithubExplorer
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.tiagoantunes.GithubExplorerTests
+      GENERATE_INFOPLIST_FILE: YES

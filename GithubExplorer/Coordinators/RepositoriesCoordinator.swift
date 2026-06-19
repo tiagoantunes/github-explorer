@@ -18,26 +18,24 @@ final class RepositoriesCoordinator {
     }
 
     func start() {
-        // Placeholder for now - will be implemented with actual ViewController
-        let viewController = UIViewController()
-        viewController.view.backgroundColor = .systemBackground
-        viewController.title = "Github Repositories"
+        let apiClient = GithubAPIClient()
+        let repository = RepositoryRepository(apiClient: apiClient)
+        let viewModel = RepositoriesViewModel(repository: repository)
+        let viewController = RepositoriesViewController(viewModel: viewModel)
+        viewController.delegate = self
 
-        let label = UILabel()
-        label.text = "Loading repositories..."
-        label.textAlignment = .center
-        label.translatesAutoresizingMaskIntoConstraints = false
-        viewController.view.addSubview(label)
-
-        NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: viewController.view.centerXAnchor),
-            label.centerYAnchor.constraint(equalTo: viewController.view.centerYAnchor)
-        ])
-
-        navigationController.pushViewController(viewController, animated: false)
+        self.navigationController.pushViewController(viewController, animated: false)
     }
 
     func showDetail(for repository: Repository) {
-        // Will be implemented with SwiftUI detail view
+        // Will be implemented with SwiftUI detail view in next task
+    }
+}
+
+// MARK: - RepositoriesViewControllerDelegate
+
+extension RepositoriesCoordinator: RepositoriesViewControllerDelegate {
+    func repositoriesViewController(_ viewController: RepositoriesViewController, didSelectRepository repository: Repository) {
+        self.showDetail(for: repository)
     }
 }

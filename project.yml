@@ -1,0 +1,39 @@
+name: GithubExplorer
+options:
+  bundleIdPrefix: com.tiagoantunes
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+
+targets:
+  GithubExplorer:
+    type: application
+    platform: iOS
+    sources:
+      - path: GithubExplorer
+        excludes:
+          - "*.md"
+          - "Resources/Assets.xcassets"
+    resources:
+      - path: GithubExplorer/Resources
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.tiagoantunes.GithubExplorer
+      INFOPLIST_FILE: GithubExplorer/Info.plist
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      TARGETED_DEVICE_FAMILY: "1,2"
+
+  GithubExplorerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: GithubExplorerTests
+    dependencies:
+      - target: GithubExplorer
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.tiagoantunes.GithubExplorerTests

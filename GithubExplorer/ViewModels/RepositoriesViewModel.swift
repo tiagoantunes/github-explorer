@@ -28,6 +28,7 @@ final class RepositoriesViewModel {
     /// Loads public repositories from Github
     @MainActor
     func loadRepositories() async {
+        Logger.info("Loading popular repositories", log: Logger.viewModel)
         self.isLoading = true
         self.errorMessage = nil
         self.currentPage = 1
@@ -39,10 +40,13 @@ final class RepositoriesViewModel {
         do {
             self.repositories = try await self.repository.searchRepositories(language: "stars:>1000", page: 1)
             self.canLoadMore = self.repositories.count >= 30
+            Logger.info("Loaded \(self.repositories.count) popular repositories", log: Logger.viewModel)
         } catch let error as NetworkError {
+            Logger.error("Failed to load repositories", error: error, log: Logger.viewModel)
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         } catch {
+            Logger.error("Failed to load repositories", error: error, log: Logger.viewModel)
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         }
@@ -53,10 +57,12 @@ final class RepositoriesViewModel {
     @MainActor
     func searchRepositories(language: String) async {
         guard !language.isEmpty else {
+            Logger.debug("Empty search language, loading popular repositories instead", log: Logger.viewModel)
             await self.loadRepositories()
             return
         }
 
+        Logger.info("Searching repositories for language: '\(language)'", log: Logger.viewModel)
         self.isLoading = true
         self.errorMessage = nil
         self.currentPage = 1
@@ -67,12 +73,15 @@ final class RepositoriesViewModel {
 
         do {
             self.repositories = try await self.repository.searchRepositories(language: language, page: 1)
+            Logger.info("Search completed: found \(self.repositories.count) repositories for '\(language)'", log: Logger.viewModel)
             // Github API returns max 1000 results (100 pages * 10 items), but we limit to reasonable amount
             self.canLoadMore = self.repositories.count >= 30
         } catch let error as NetworkError {
+            Logger.error("Search failed for language '\(language)'", error: error, log: Logger.viewModel)
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         } catch {
+            Logger.error("Search failed for language '\(language)'", error: error, log: Logger.viewModel)
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         }
@@ -81,25 +90,34 @@ final class RepositoriesViewModel {
     /// Loads more repositories (next page)
     @MainActor
     func loadMoreRepositories() async {
-        guard !self.isLoadingMore, !self.isLoading, self.canLoadMore else { return }
+        guard !self.isLoadingMore, !self.isLoading, self.canLoadMore else {
+            Logger.debug("Skipping loadMore: isLoadingMore=\(self.isLoadingMore), isLoading=\(self.isLoading), canLoadMore=\(self.canLoadMore)", log: Logger.viewModel)
+            return
+        }
 
         self.isLoadingMore = true
         defer { self.isLoadingMore = false }
 
         self.currentPage += 1
+        Logger.info("Loading more repositories: page=\(self.currentPage)", log: Logger.viewModel)
 
         do {
             let newRepositories: [Repository]
             if let searchLanguage = self.currentSearchLanguage, !searchLanguage.isEmpty {
                 // Searching by language
+                Logger.debug("Loading more for search: '\(searchLanguage)'", log: Logger.viewModel)
                 newRepositories = try await self.repository.searchRepositories(language: searchLanguage, page: self.currentPage)
             } else {
                 // Loading popular repos (initial screen)
+                Logger.debug("Loading more popular repositories", log: Logger.viewModel)
                 newRepositories = try await self.repository.searchRepositories(language: "stars:>1000", page: self.currentPage)
             }
 
+            Logger.info("Loaded \(newRepositories.count) repositories on page \(self.currentPage)", log: Logger.viewModel)
+
             // If we got fewer than expected, we've reached the end
             if newRepositories.count < 30 {
+                Logger.info("Reached end of results (got \(newRepositories.count) < 30)", log: Logger.viewModel)
                 self.canLoadMore = false
             }
 
@@ -108,15 +126,21 @@ final class RepositoriesViewModel {
                 !self.repositories.contains(where: { $0.id == newRepo.id })
             }
 
+            let duplicatesCount = newRepositories.count - newUniqueRepositories.count
+            if duplicatesCount > 0 {
+                Logger.debug("Filtered out \(duplicatesCount) duplicate repositories", log: Logger.viewModel)
+            }
+
             self.repositories.append(contentsOf: newUniqueRepositories)
+            Logger.info("Total repositories after pagination: \(self.repositories.count)", log: Logger.viewModel)
 
         } catch let error as NetworkError {
             // Don't show error for pagination failures, just stop loading more
+            Logger.error("Pagination failed on page \(self.currentPage)", error: error, log: Logger.viewModel)
             self.canLoadMore = false
-            print("Failed to load more: \(error.localizedDescription)")
         } catch {
+            Logger.error("Pagination failed on page \(self.currentPage)", error: error, log: Logger.viewModel)
             self.canLoadMore = false
-            print("Failed to load more: \(error.localizedDescription)")
         }
     }
 

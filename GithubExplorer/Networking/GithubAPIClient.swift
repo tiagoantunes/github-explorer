@@ -29,6 +29,8 @@ actor GithubAPIClient: GithubAPIClientProtocol {
     /// - Parameter since: The ID of the last repository seen (for pagination)
     /// - Returns: Array of repositories
     func fetchPublicRepositories(since: Int = 0) async throws -> [Repository] {
+        Logger.debug("Fetching public repositories with since=\(since)", log: Logger.network)
+
         // Use search API to get repositories with complete data
         // Since parameter is not used with search API, using page 1
         guard let url = APIEndpoint.searchRepositories(
@@ -37,10 +39,12 @@ actor GithubAPIClient: GithubAPIClientProtocol {
             perPage: 30,
             page: 1
         ).url else {
+            Logger.error("Invalid URL for fetchPublicRepositories", log: Logger.network)
             throw NetworkError.invalidURL
         }
 
         let response: SearchResponse = try await performRequest(url: url)
+        Logger.info("Fetched \(response.items.count) public repositories", log: Logger.network)
         return response.items
     }
 
@@ -50,49 +54,62 @@ actor GithubAPIClient: GithubAPIClientProtocol {
     ///   - page: The page number for pagination (default: 1)
     /// - Returns: Array of repositories matching the language
     func searchRepositories(language: String, page: Int = 1) async throws -> [Repository] {
+        Logger.debug("Searching repositories: language='\(language)', page=\(page)", log: Logger.network)
+
         guard let url = APIEndpoint.searchRepositories(
             language: language,
             sort: "stars",
             perPage: 30,
             page: page
         ).url else {
+            Logger.error("Invalid URL for searchRepositories with language='\(language)'", log: Logger.network)
             throw NetworkError.invalidURL
         }
 
         let response: SearchResponse = try await performRequest(url: url)
+        Logger.info("Search returned \(response.items.count) repositories for language='\(language)' page=\(page)", log: Logger.network)
         return response.items
     }
 
     // MARK: - Private Methods
 
     private func performRequest<T: Decodable>(url: URL) async throws -> T {
+        Logger.debug("Performing request: \(url.absoluteString)", log: Logger.network)
+
         do {
             let (data, response) = try await session.data(from: url)
 
             guard let httpResponse = response as? HTTPURLResponse else {
+                Logger.error("Invalid HTTP response for URL: \(url.absoluteString)", log: Logger.network)
                 throw NetworkError.invalidResponse
             }
+
+            Logger.debug("Received response: status=\(httpResponse.statusCode), size=\(data.count) bytes", log: Logger.network)
 
             // Check for rate limiting
             if httpResponse.statusCode == 403,
                let resetTimeString = httpResponse.value(forHTTPHeaderField: "X-RateLimit-Reset"),
                let resetTimeInterval = TimeInterval(resetTimeString) {
                 let resetDate = Date(timeIntervalSince1970: resetTimeInterval)
+                Logger.warning("Rate limit exceeded. Reset time: \(resetDate)", log: Logger.network)
                 throw NetworkError.rateLimitExceeded(resetTime: resetDate)
             }
 
             guard httpResponse.statusCode == 200 else {
+                Logger.error("HTTP error: status=\(httpResponse.statusCode) for URL: \(url.absoluteString)", log: Logger.network)
                 throw NetworkError.invalidResponse
             }
 
             do {
                 return try self.decoder.decode(T.self, from: data)
             } catch {
+                Logger.error("Failed to decode response", error: error, log: Logger.network)
                 throw NetworkError.decodingError(error)
             }
         } catch let error as NetworkError {
             throw error
         } catch {
+            Logger.error("Network request failed for URL: \(url.absoluteString)", error: error, log: Logger.network)
             throw NetworkError.networkError(error)
         }
     }

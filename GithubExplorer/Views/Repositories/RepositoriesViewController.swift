@@ -232,11 +232,15 @@ final class RepositoriesViewController: UIViewController {
         guard !self.isManuallyRefreshing else { return }
         self.isManuallyRefreshing = true
 
+        Logger.info("User initiated pull-to-refresh", log: Logger.ui)
+
         Task {
             // Perform the refresh operation
             if let searchText = self.searchController.searchBar.text, !searchText.isEmpty {
+                Logger.debug("Refreshing search results for '\(searchText)'", log: Logger.ui)
                 await self.viewModel.searchRepositories(language: searchText)
             } else {
+                Logger.debug("Refreshing popular repositories", log: Logger.ui)
                 await self.viewModel.loadRepositories()
             }
 
@@ -277,6 +281,7 @@ final class RepositoriesViewController: UIViewController {
     }
 
     private func loadInitialData() {
+        Logger.info("Loading initial repository data", log: Logger.ui)
         Task {
             await self.viewModel.loadRepositories()
             self.updateUI()
@@ -400,6 +405,7 @@ extension RepositoriesViewController: UICollectionViewDataSource {
 extension RepositoriesViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let repository = self.viewModel.repositories[indexPath.item]
+        Logger.info("User selected repository: \(repository.fullName)", log: Logger.ui)
         let cell = collectionView.cellForItem(at: indexPath) as? RepositoryCell
         self.delegate?.repositoriesViewController(self, didSelectRepository: repository, fromCell: cell)
     }
@@ -429,6 +435,7 @@ extension RepositoriesViewController: UICollectionViewDelegate {
         if offsetY > contentHeight - scrollViewHeight - threshold {
             // Check if we should load more
             if self.viewModel.canLoadMore && !self.viewModel.isLoadingMore && !self.viewModel.isLoading {
+                Logger.debug("Pagination threshold reached, triggering load more", log: Logger.ui)
                 Task {
                     await self.viewModel.loadMoreRepositories()
                     await MainActor.run {
@@ -449,8 +456,11 @@ extension RepositoriesViewController: UISearchResultsUpdating {
 
         guard let searchText = searchController.searchBar.text else { return }
 
+        Logger.debug("Search text changed: '\(searchText)' (debouncing 500ms)", log: Logger.ui)
+
         // Debounce search by 500ms
         let workItem = DispatchWorkItem { [weak self] in
+            Logger.debug("Executing debounced search for: '\(searchText)'", log: Logger.ui)
             Task {
                 await self?.viewModel.searchRepositories(language: searchText)
                 await MainActor.run {

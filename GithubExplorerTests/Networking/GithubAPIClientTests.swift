@@ -165,6 +165,29 @@ final class GithubAPIClientTests: XCTestCase {
         XCTAssertEqual(repositories[0].language, "Swift")
     }
 
+    func testSearchRepositories_InvalidLanguage_Returns422WithEmptyResults() async throws {
+        // GIVEN - HTTP 422 is returned for invalid language (e.g., "Javaa")
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertTrue(request.url?.absoluteString.contains("search/repositories") ?? false)
+            XCTAssertTrue(request.url?.absoluteString.contains("language:Javaa") ?? false)
+
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 422,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            // Github returns error JSON for 422, but we don't need to parse it
+            return (response, Data())
+        }
+
+        // WHEN
+        let repositories = try await self.sut.searchRepositories(language: "Javaa")
+
+        // THEN - Should return empty array, not throw error
+        XCTAssertEqual(repositories.count, 0, "Should return empty array for invalid language")
+    }
+
     // MARK: - Helper Methods
 
     private func createMockRepositoriesData() -> Data {

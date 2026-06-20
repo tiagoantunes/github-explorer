@@ -95,6 +95,19 @@ actor GithubAPIClient: GithubAPIClientProtocol {
                 throw NetworkError.rateLimitExceeded(resetTime: resetDate)
             }
 
+            // Handle 422 as empty results (invalid search query like unknown language)
+            // This is not an error - it's a valid response indicating no matches
+            if httpResponse.statusCode == 422 {
+                Logger.info("Search validation failed (HTTP 422), returning empty results", log: Logger.network)
+                // Return empty SearchResponse for search endpoints
+                if let emptyResponse = SearchResponse(totalCount: 0, incompleteResults: false, items: []) as? T {
+                    return emptyResponse
+                }
+                // For other types, this is unexpected, so throw
+                Logger.error("Unexpected HTTP 422 for non-search endpoint", log: Logger.network)
+                throw NetworkError.invalidResponse
+            }
+
             guard httpResponse.statusCode == 200 else {
                 Logger.error("HTTP error: status=\(httpResponse.statusCode) for URL: \(url.absoluteString)", log: Logger.network)
                 throw NetworkError.invalidResponse

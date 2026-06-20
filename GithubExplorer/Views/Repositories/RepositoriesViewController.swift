@@ -54,6 +54,11 @@ final class RepositoriesViewController: UIViewController {
         return indicator
     }()
 
+    // Empty state components
+    private let emptyImageView = UIImageView()
+    private let emptyTitleLabel = UILabel()
+    private let emptyMessageLabel = UILabel()
+
     private lazy var emptyStateView: UIView = {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
@@ -62,36 +67,49 @@ final class RepositoriesViewController: UIViewController {
         let stackView = UIStackView()
         stackView.translatesAutoresizingMaskIntoConstraints = false
         stackView.axis = .vertical
-        stackView.spacing = 16
+        stackView.spacing = 12
         stackView.alignment = .center
 
-        let imageView = UIImageView(image: UIImage(systemName: "tray"))
-        imageView.tintColor = .systemGray
-        imageView.contentMode = .scaleAspectFit
-        imageView.translatesAutoresizingMaskIntoConstraints = false
+        emptyImageView.tintColor = .systemGray3
+        emptyImageView.contentMode = .scaleAspectFit
+        emptyImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        let label = UILabel()
-        label.text = "No repositories found"
-        label.font = .preferredFont(forTextStyle: .headline)
-        label.textColor = .systemGray
-        label.textAlignment = .center
+        emptyTitleLabel.font = .preferredFont(forTextStyle: .title2)
+        emptyTitleLabel.textColor = .label
+        emptyTitleLabel.textAlignment = .center
 
-        stackView.addArrangedSubview(imageView)
-        stackView.addArrangedSubview(label)
+        emptyMessageLabel.font = .preferredFont(forTextStyle: .subheadline)
+        emptyMessageLabel.textColor = .secondaryLabel
+        emptyMessageLabel.textAlignment = .center
+        emptyMessageLabel.numberOfLines = 0
+
+        stackView.addArrangedSubview(emptyImageView)
+        stackView.addArrangedSubview(emptyTitleLabel)
+        stackView.addArrangedSubview(emptyMessageLabel)
 
         view.addSubview(stackView)
 
         NSLayoutConstraint.activate([
-            imageView.widthAnchor.constraint(equalToConstant: 60),
-            imageView.heightAnchor.constraint(equalToConstant: 60),
+            emptyImageView.widthAnchor.constraint(equalToConstant: 80),
+            emptyImageView.heightAnchor.constraint(equalToConstant: 80),
+
+            emptyMessageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
 
             stackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            stackView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 20),
+            stackView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -20)
         ])
 
         view.isHidden = true
         return view
     }()
+
+    // Error state components
+    private let errorImageView = UIImageView()
+    private let errorTitleLabel = UILabel()
+    private let errorMessageLabel = UILabel()
+    private let errorRetryButton = UIButton(type: .system)
 
     private lazy var errorStateView: UIView = {
         let view = UIView()
@@ -104,40 +122,40 @@ final class RepositoriesViewController: UIViewController {
         stackView.spacing = 16
         stackView.alignment = .center
 
-        let imageView = UIImageView(image: UIImage(systemName: "exclamationmark.triangle"))
-        imageView.tintColor = .systemRed
-        imageView.contentMode = .scaleAspectFit
-        imageView.translatesAutoresizingMaskIntoConstraints = false
+        errorImageView.tintColor = .systemOrange
+        errorImageView.contentMode = .scaleAspectFit
+        errorImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        let titleLabel = UILabel()
-        titleLabel.text = "Something went wrong"
-        titleLabel.font = .preferredFont(forTextStyle: .headline)
-        titleLabel.textColor = .label
-        titleLabel.textAlignment = .center
+        errorTitleLabel.font = .preferredFont(forTextStyle: .title2)
+        errorTitleLabel.textColor = .label
+        errorTitleLabel.textAlignment = .center
 
-        let messageLabel = UILabel()
-        messageLabel.font = .preferredFont(forTextStyle: .subheadline)
-        messageLabel.textColor = .systemGray
-        messageLabel.textAlignment = .center
-        messageLabel.numberOfLines = 0
-        messageLabel.tag = 100 // Tag to update message later
+        errorMessageLabel.font = .preferredFont(forTextStyle: .subheadline)
+        errorMessageLabel.textColor = .secondaryLabel
+        errorMessageLabel.textAlignment = .center
+        errorMessageLabel.numberOfLines = 0
 
-        let retryButton = UIButton(type: .system)
-        retryButton.setTitle("Retry", for: .normal)
-        retryButton.addTarget(self, action: #selector(handleRetry), for: .touchUpInside)
+        errorRetryButton.setTitle("Try Again", for: .normal)
+        errorRetryButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        errorRetryButton.contentEdgeInsets = UIEdgeInsets(top: 12, left: 24, bottom: 12, right: 24)
+        errorRetryButton.backgroundColor = .systemBlue
+        errorRetryButton.setTitleColor(.white, for: .normal)
+        errorRetryButton.layer.cornerRadius = 10
+        errorRetryButton.addTarget(self, action: #selector(handleRetry), for: .touchUpInside)
 
-        stackView.addArrangedSubview(imageView)
-        stackView.addArrangedSubview(titleLabel)
-        stackView.addArrangedSubview(messageLabel)
-        stackView.addArrangedSubview(retryButton)
+        stackView.addArrangedSubview(errorImageView)
+        stackView.addArrangedSubview(errorTitleLabel)
+        stackView.addArrangedSubview(errorMessageLabel)
+        stackView.setCustomSpacing(24, after: errorMessageLabel)
+        stackView.addArrangedSubview(errorRetryButton)
 
         view.addSubview(stackView)
 
         NSLayoutConstraint.activate([
-            imageView.widthAnchor.constraint(equalToConstant: 60),
-            imageView.heightAnchor.constraint(equalToConstant: 60),
+            errorImageView.widthAnchor.constraint(equalToConstant: 80),
+            errorImageView.heightAnchor.constraint(equalToConstant: 80),
 
-            messageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
+            errorMessageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
 
             stackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
@@ -291,48 +309,62 @@ final class RepositoriesViewController: UIViewController {
     // MARK: - UI Updates
 
     private func updateUI() {
-        let hasRepositories = !self.viewModel.repositories.isEmpty
-        let hasError = self.viewModel.errorMessage != nil
-        let isLoading = self.viewModel.isLoading
+        switch self.viewModel.viewState {
+        case .loading:
+            self.showLoadingState()
 
-        // Show/hide appropriate views based on state
-        if isLoading && !hasRepositories {
-            // Initial loading - show spinner
-            self.activityIndicator.startAnimating()
-            self.collectionView.isHidden = true
-            self.emptyStateView.isHidden = true
-            self.errorStateView.isHidden = true
-        } else if hasError && !hasRepositories {
-            // Error state - show error view
-            self.activityIndicator.stopAnimating()
-            self.collectionView.isHidden = true
-            self.emptyStateView.isHidden = true
-            self.errorStateView.isHidden = false
+        case .content(let repositories):
+            self.showContentState(repositories: repositories)
 
-            // Update error message
-            if let messageLabel = self.errorStateView.viewWithTag(100) as? UILabel {
-                messageLabel.text = self.viewModel.errorMessage
-            }
-        } else if !hasRepositories && !isLoading {
-            // Empty state - show empty view
-            self.activityIndicator.stopAnimating()
-            self.collectionView.isHidden = true
-            self.emptyStateView.isHidden = false
-            self.errorStateView.isHidden = true
-        } else {
-            // Has repositories - show collection view
-            self.activityIndicator.stopAnimating()
-            self.collectionView.isHidden = false
-            self.emptyStateView.isHidden = true
-            self.errorStateView.isHidden = true
-            self.collectionView.reloadData()
+        case .empty(let state):
+            self.showEmptyState(state)
 
-            // If there's an error but we have repositories (e.g., refresh failed)
-            // Show an alert instead of full error screen
-            if hasError, let errorMessage = self.viewModel.errorMessage {
-                self.showErrorAlert(errorMessage)
-            }
+        case .error(let state):
+            self.showErrorState(state)
         }
+    }
+
+    private func showLoadingState() {
+        self.activityIndicator.startAnimating()
+        self.collectionView.isHidden = true
+        self.emptyStateView.isHidden = true
+        self.errorStateView.isHidden = true
+    }
+
+    private func showContentState(repositories: [Repository]) {
+        self.activityIndicator.stopAnimating()
+        self.collectionView.isHidden = false
+        self.emptyStateView.isHidden = true
+        self.errorStateView.isHidden = true
+        self.collectionView.reloadData()
+
+        // If there's an error but we have repositories (pagination failed), show alert
+        if let errorMessage = self.viewModel.errorMessage {
+            self.showErrorAlert(errorMessage)
+        }
+    }
+
+    private func showEmptyState(_ state: ViewState<[Repository]>.EmptyState) {
+        self.activityIndicator.stopAnimating()
+        self.collectionView.isHidden = true
+        self.emptyStateView.isHidden = false
+        self.errorStateView.isHidden = true
+
+        self.emptyImageView.image = UIImage(systemName: state.iconName)
+        self.emptyTitleLabel.text = state.title
+        self.emptyMessageLabel.text = state.message
+    }
+
+    private func showErrorState(_ state: ViewState<[Repository]>.ErrorState) {
+        self.activityIndicator.stopAnimating()
+        self.collectionView.isHidden = true
+        self.emptyStateView.isHidden = true
+        self.errorStateView.isHidden = false
+
+        self.errorImageView.image = UIImage(systemName: state.iconName)
+        self.errorTitleLabel.text = state.title
+        self.errorMessageLabel.text = state.message
+        self.errorRetryButton.isHidden = !state.canRetry
     }
 
     private func showErrorAlert(_ message: String) {

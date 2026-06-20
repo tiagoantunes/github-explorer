@@ -8,9 +8,42 @@
 
 import Foundation
 
+// MARK: - View State Protocol
+
+/// Generic view state for list screens
+enum ViewState<Content> {
+    case loading
+    case content(Content)
+    case empty(EmptyState)
+    case error(ErrorState)
+
+    struct EmptyState {
+        let title: String
+        let message: String
+        let iconName: String
+    }
+
+    struct ErrorState {
+        let title: String
+        let message: String
+        let iconName: String
+        let canRetry: Bool
+    }
+}
+
+/// Protocol for ViewModels that provide view state
+protocol ViewStateProvider {
+    associatedtype Content
+    var viewState: ViewState<Content> { get }
+}
+
+// MARK: - ViewModel
+
 /// ViewModel for the repositories list screen using @Observable macro (iOS 17+)
 @Observable
-final class RepositoriesViewModel {
+final class RepositoriesViewModel: ViewStateProvider {
+    typealias Content = [Repository]
+
     var repositories: [Repository] = []
     var isLoading = false
     var isLoadingMore = false
@@ -20,6 +53,34 @@ final class RepositoriesViewModel {
     private var currentPage = 1
     private var currentSearchLanguage: String?
     private(set) var canLoadMore = true
+
+    // MARK: - View State
+
+    /// Computed property that determines the current view state
+    var viewState: ViewState<[Repository]> {
+        if isLoading && repositories.isEmpty {
+            return .loading
+        }
+
+        if let errorMessage = errorMessage, repositories.isEmpty {
+            return .error(ViewState.ErrorState(
+                title: "Something Went Wrong",
+                message: errorMessage,
+                iconName: "exclamationmark.triangle.fill",
+                canRetry: true
+            ))
+        }
+
+        if repositories.isEmpty {
+            return .empty(ViewState.EmptyState(
+                title: "No Repositories Found",
+                message: "Try searching for a different programming language",
+                iconName: "magnifyingglass"
+            ))
+        }
+
+        return .content(repositories)
+    }
 
     init(repository: RepositoryRepositoryProtocol) {
         self.repository = repository

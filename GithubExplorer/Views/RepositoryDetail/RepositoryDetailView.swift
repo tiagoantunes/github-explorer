@@ -14,11 +14,31 @@ struct RepositoryDetailView: View {
     var avatarVisibility: AvatarVisibility
 
     var body: some View {
+        Group {
+            switch self.viewModel.viewState {
+            case .loading:
+                ProgressView()
+
+            case .content(let content):
+                self.contentView(content: content)
+
+            case .error(let errorState):
+                self.errorView(errorState: errorState)
+            }
+        }
+        .navigationTitle(self.viewModel.repository.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Content View
+
+    @ViewBuilder
+    private func contentView(content: DetailViewState.DetailContent) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 // Owner Section
                 HStack(spacing: 16) {
-                    AsyncImage(url: URL(string: self.viewModel.repository.owner.avatarUrl)) { phase in
+                    AsyncImage(url: URL(string: content.repository.owner.avatarUrl)) { phase in
                         switch phase {
                         case .empty:
                             ProgressView()
@@ -41,11 +61,11 @@ struct RepositoryDetailView: View {
                     .opacity(avatarVisibility.isVisible ? 1 : 0)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(self.viewModel.repository.owner.login)
+                        Text(content.repository.owner.login)
                             .font(.title2)
                             .fontWeight(.semibold)
 
-                        Text(self.viewModel.repository.fullName)
+                        Text(content.repository.fullName)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }
@@ -56,9 +76,9 @@ struct RepositoryDetailView: View {
                 Divider()
 
                 // Description Section
-                if let description = self.viewModel.repository.description, !description.isEmpty {
+                if let description = content.repository.description, !description.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Description")
+                        Text(content.descriptionTitle)
                             .font(.headline)
 
                         Text(description)
@@ -71,21 +91,21 @@ struct RepositoryDetailView: View {
 
                 // Statistics Section
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Statistics")
+                    Text(content.statisticsTitle)
                         .font(.headline)
 
                     HStack(spacing: 32) {
                         StatisticView(
                             icon: "star.fill",
-                            title: "Stars",
-                            value: self.viewModel.formattedStars,
+                            title: content.starsTitle,
+                            value: content.formattedStars,
                             color: .yellow
                         )
 
                         StatisticView(
                             icon: "tuningfork",
-                            title: "Forks",
-                            value: self.viewModel.formattedForks,
+                            title: content.forksTitle,
+                            value: content.formattedForks,
                             color: .blue
                         )
 
@@ -97,30 +117,30 @@ struct RepositoryDetailView: View {
 
                 // Details Section
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Details")
+                    Text(content.detailsTitle)
                         .font(.headline)
 
                     DetailRowView(
                         icon: "chevron.left.forwardslash.chevron.right",
-                        title: "Language",
-                        value: self.viewModel.languageDisplay
+                        title: content.languageTitle,
+                        value: content.languageDisplay
                     )
 
                     DetailRowView(
                         icon: "clock.fill",
-                        title: "Last Updated",
-                        value: self.viewModel.formattedDate
+                        title: content.lastUpdatedTitle,
+                        value: content.formattedDate
                     )
                 }
 
                 Divider()
 
                 // Link Section
-                if let url = URL(string: self.viewModel.repository.htmlUrl) {
+                if let url = URL(string: content.repository.htmlUrl) {
                     Link(destination: url) {
                         HStack {
                             Image(systemName: "arrow.up.right.square.fill")
-                            Text("View on GitHub")
+                            Text(content.viewOnGithubTitle)
                             Spacer()
                             Image(systemName: "chevron.right")
                         }
@@ -136,8 +156,28 @@ struct RepositoryDetailView: View {
             }
             .padding()
         }
-        .navigationTitle(self.viewModel.repository.name)
-        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Error View
+
+    @ViewBuilder
+    private func errorView(errorState: DetailViewState.DetailErrorState) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: errorState.iconName)
+                .font(.system(size: 60))
+                .foregroundColor(.orange)
+
+            Text(errorState.title)
+                .font(.title2)
+                .fontWeight(.semibold)
+
+            Text(errorState.message)
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

@@ -8,25 +8,67 @@
 
 import Foundation
 
+// MARK: - Detail View State
+
+/// View state for repository detail screen
+enum DetailViewState {
+    case loading
+    case content(DetailContent)
+    case error(DetailErrorState)
+
+    struct DetailContent {
+        let repository: Repository
+        let formattedStars: String
+        let formattedForks: String
+        let formattedDate: String
+        let languageDisplay: String
+
+        // UI Strings
+        let descriptionTitle: String
+        let statisticsTitle: String
+        let starsTitle: String
+        let forksTitle: String
+        let detailsTitle: String
+        let languageTitle: String
+        let lastUpdatedTitle: String
+        let viewOnGithubTitle: String
+    }
+
+    struct DetailErrorState {
+        let title: String
+        let message: String
+        let iconName: String
+    }
+}
+
+/// Protocol for detail ViewModels
+protocol DetailViewStateProvider {
+    var viewState: DetailViewState { get }
+}
+
+// MARK: - ViewModel
+
 /// ViewModel for the repository detail screen
 @Observable
-final class RepositoryDetailViewModel {
+final class RepositoryDetailViewModel: DetailViewStateProvider {
     let repository: Repository
 
-    var formattedStars: String {
-        return self.formatNumber(self.repository.stargazersCount)
-    }
-
-    var formattedForks: String {
-        return self.formatNumber(self.repository.forksCount)
-    }
-
-    var formattedDate: String {
-        return self.formatDate(self.repository.updatedAt)
-    }
-
-    var languageDisplay: String {
-        return self.repository.language ?? "Unknown"
+    var viewState: DetailViewState {
+        return .content(DetailViewState.DetailContent(
+            repository: self.repository,
+            formattedStars: self.formatNumber(self.repository.stargazersCount),
+            formattedForks: self.formatNumber(self.repository.forksCount),
+            formattedDate: self.formatDate(self.repository.updatedAt),
+            languageDisplay: self.repository.language ?? "Unknown",
+            descriptionTitle: "Description",
+            statisticsTitle: "Statistics",
+            starsTitle: "Stars",
+            forksTitle: "Forks",
+            detailsTitle: "Details",
+            languageTitle: "Language",
+            lastUpdatedTitle: "Last Updated",
+            viewOnGithubTitle: "View on GitHub"
+        ))
     }
 
     init(repository: Repository) {

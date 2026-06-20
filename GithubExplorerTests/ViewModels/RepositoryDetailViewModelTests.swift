@@ -33,6 +33,21 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         XCTAssertEqual(self.sut.repository.name, self.mockRepository.name)
     }
 
+    // MARK: - ViewState Tests
+
+    func testViewState_ReturnsContentState() {
+        // WHEN
+        let viewState = self.sut.viewState
+
+        // THEN
+        if case .content(let content) = viewState {
+            XCTAssertEqual(content.repository.id, self.mockRepository.id)
+            XCTAssertEqual(content.repository.name, self.mockRepository.name)
+        } else {
+            XCTFail("Expected content state")
+        }
+    }
+
     // MARK: - Formatted Stars Tests
 
     func testFormattedStars_FormatsNumberWithSeparator() {
@@ -52,12 +67,15 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         let viewModel = RepositoryDetailViewModel(repository: repository)
 
         // WHEN
-        let formatted = viewModel.formattedStars
+        guard case .content(let content) = viewModel.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
 
         // THEN
-        XCTAssertFalse(formatted.isEmpty, "Should format number")
-        XCTAssertTrue(formatted.contains("67"), "Should contain the number 67")
-        XCTAssertNotEqual(formatted, "67000", "Should have thousands separator")
+        XCTAssertFalse(content.formattedStars.isEmpty, "Should format number")
+        XCTAssertTrue(content.formattedStars.contains("67"), "Should contain the number 67")
+        XCTAssertNotEqual(content.formattedStars, "67000", "Should have thousands separator")
     }
 
     func testFormattedStars_HandlesSmallNumbers() {
@@ -77,10 +95,13 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         let viewModel = RepositoryDetailViewModel(repository: repository)
 
         // WHEN
-        let formatted = viewModel.formattedStars
+        guard case .content(let content) = viewModel.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
 
         // THEN
-        XCTAssertEqual(formatted, "42", "Should format small numbers without commas")
+        XCTAssertEqual(content.formattedStars, "42", "Should format small numbers without commas")
     }
 
     // MARK: - Formatted Forks Tests
@@ -102,12 +123,15 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         let viewModel = RepositoryDetailViewModel(repository: repository)
 
         // WHEN
-        let formatted = viewModel.formattedForks
+        guard case .content(let content) = viewModel.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
 
         // THEN
-        XCTAssertFalse(formatted.isEmpty, "Should format number")
-        XCTAssertTrue(formatted.contains("10"), "Should contain the number 10")
-        XCTAssertNotEqual(formatted, "10000", "Should have thousands separator")
+        XCTAssertFalse(content.formattedForks.isEmpty, "Should format number")
+        XCTAssertTrue(content.formattedForks.contains("10"), "Should contain the number 10")
+        XCTAssertNotEqual(content.formattedForks, "10000", "Should have thousands separator")
     }
 
     // MARK: - Formatted Date Tests
@@ -129,12 +153,15 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         let viewModel = RepositoryDetailViewModel(repository: repository)
 
         // WHEN
-        let formatted = viewModel.formattedDate
+        guard case .content(let content) = viewModel.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
 
         // THEN
-        XCTAssertFalse(formatted.isEmpty, "Should format date string")
-        XCTAssertNotEqual(formatted, "2026-06-20T12:00:00Z", "Should not return raw ISO8601 string")
-        XCTAssertTrue(formatted.contains("2026"), "Should contain year")
+        XCTAssertFalse(content.formattedDate.isEmpty, "Should format date string")
+        XCTAssertNotEqual(content.formattedDate, "2026-06-20T12:00:00Z", "Should not return raw ISO8601 string")
+        XCTAssertTrue(content.formattedDate.contains("2026"), "Should contain year")
     }
 
     func testFormattedDate_HandlesInvalidDate() {
@@ -154,10 +181,13 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         let viewModel = RepositoryDetailViewModel(repository: repository)
 
         // WHEN
-        let formatted = viewModel.formattedDate
+        guard case .content(let content) = viewModel.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
 
         // THEN
-        XCTAssertEqual(formatted, "invalid-date", "Should return original string if parsing fails")
+        XCTAssertEqual(content.formattedDate, "invalid-date", "Should return original string if parsing fails")
     }
 
     // MARK: - Language Display Tests
@@ -179,10 +209,13 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         let viewModel = RepositoryDetailViewModel(repository: repository)
 
         // WHEN
-        let language = viewModel.languageDisplay
+        guard case .content(let content) = viewModel.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
 
         // THEN
-        XCTAssertEqual(language, "Swift", "Should return repository language")
+        XCTAssertEqual(content.languageDisplay, "Swift", "Should return repository language")
     }
 
     func testLanguageDisplay_HandlesNilLanguage() {
@@ -202,10 +235,33 @@ final class RepositoryDetailViewModelTests: XCTestCase {
         let viewModel = RepositoryDetailViewModel(repository: repository)
 
         // WHEN
-        let language = viewModel.languageDisplay
+        guard case .content(let content) = viewModel.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
 
         // THEN
-        XCTAssertEqual(language, "Unknown", "Should return 'Unknown' for nil language")
+        XCTAssertEqual(content.languageDisplay, "Unknown", "Should return 'Unknown' for nil language")
+    }
+
+    // MARK: - UI Strings Tests
+
+    func testContentState_ContainsAllUIStrings() {
+        // WHEN
+        guard case .content(let content) = self.sut.viewState else {
+            XCTFail("Expected content state")
+            return
+        }
+
+        // THEN
+        XCTAssertEqual(content.descriptionTitle, "Description")
+        XCTAssertEqual(content.statisticsTitle, "Statistics")
+        XCTAssertEqual(content.starsTitle, "Stars")
+        XCTAssertEqual(content.forksTitle, "Forks")
+        XCTAssertEqual(content.detailsTitle, "Details")
+        XCTAssertEqual(content.languageTitle, "Language")
+        XCTAssertEqual(content.lastUpdatedTitle, "Last Updated")
+        XCTAssertEqual(content.viewOnGithubTitle, "View on GitHub")
     }
 
     // MARK: - Helper Methods

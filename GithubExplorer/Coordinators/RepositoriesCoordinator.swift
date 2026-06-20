@@ -10,11 +10,13 @@ import UIKit
 import SwiftUI
 
 /// Coordinator for the repositories list and detail screens
-final class RepositoriesCoordinator {
+final class RepositoriesCoordinator: NSObject {
     private let navigationController: UINavigationController
 
     init(navigationController: UINavigationController) {
         self.navigationController = navigationController
+        super.init()
+        self.navigationController.delegate = self
     }
 
     func start() {
@@ -40,5 +42,26 @@ final class RepositoriesCoordinator {
 extension RepositoriesCoordinator: RepositoriesViewControllerDelegate {
     func repositoriesViewController(_ viewController: RepositoriesViewController, didSelectRepository repository: Repository) {
         self.showDetail(for: repository)
+    }
+}
+
+// MARK: - UINavigationControllerDelegate
+
+extension RepositoriesCoordinator: UINavigationControllerDelegate {
+    func navigationController(
+        _ navigationController: UINavigationController,
+        animationControllerFor operation: UINavigationController.Operation,
+        from fromVC: UIViewController,
+        to toVC: UIViewController
+    ) -> UIViewControllerAnimatedTransitioning? {
+        // Use custom transition when pushing to detail or popping back
+        switch operation {
+        case .push:
+            return RepositoryTransitionAnimator(isPresenting: true)
+        case .pop:
+            return RepositoryTransitionAnimator(isPresenting: false)
+        default:
+            return nil
+        }
     }
 }

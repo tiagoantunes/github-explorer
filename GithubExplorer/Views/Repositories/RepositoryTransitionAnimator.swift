@@ -61,10 +61,18 @@ final class RepositoryTransitionAnimator: NSObject, UIViewControllerAnimatedTran
     }
 
     private func animateDismissal(using transitionContext: UIViewControllerContextTransitioning) {
-        guard let fromViewController = transitionContext.viewController(forKey: .from) else {
+        guard let fromViewController = transitionContext.viewController(forKey: .from),
+              let toViewController = transitionContext.viewController(forKey: .to) else {
             transitionContext.completeTransition(false)
             return
         }
+
+        let containerView = transitionContext.containerView
+        let finalFrame = transitionContext.finalFrame(for: toViewController)
+
+        // Setup the destination view controller
+        toViewController.view.frame = finalFrame
+        containerView.insertSubview(toViewController.view, belowSubview: fromViewController.view)
 
         // Animate
         UIView.animate(
@@ -75,6 +83,11 @@ final class RepositoryTransitionAnimator: NSObject, UIViewControllerAnimatedTran
                 fromViewController.view.alpha = 0
             },
             completion: { finished in
+                // Clean up
+                if !transitionContext.transitionWasCancelled {
+                    fromViewController.view.removeFromSuperview()
+                }
+                fromViewController.view.alpha = 1 // Reset alpha for future transitions
                 transitionContext.completeTransition(!transitionContext.transitionWasCancelled)
             }
         )

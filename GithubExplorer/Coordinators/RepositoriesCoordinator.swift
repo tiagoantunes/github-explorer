@@ -9,9 +9,16 @@
 import UIKit
 import SwiftUI
 
+/// Observable object to control avatar visibility during transitions
+@Observable
+final class AvatarVisibility {
+    var isVisible = true
+}
+
 /// Coordinator for the repositories list and detail screens
 final class RepositoriesCoordinator: NSObject {
     private let navigationController: UINavigationController
+    private var selectedCell: RepositoryCell?
 
     init(navigationController: UINavigationController) {
         self.navigationController = navigationController
@@ -29,10 +36,19 @@ final class RepositoriesCoordinator: NSObject {
         self.navigationController.pushViewController(viewController, animated: false)
     }
 
-    func showDetail(for repository: Repository) {
+    private var currentRepository: Repository?
+    private var avatarVisibility = AvatarVisibility()
+
+    func showDetail(for repository: Repository, fromCell cell: RepositoryCell?) {
+        self.selectedCell = cell
+        self.currentRepository = repository
         let viewModel = RepositoryDetailViewModel(repository: repository)
-        let detailView = RepositoryDetailView(viewModel: viewModel)
+        let detailView = RepositoryDetailView(viewModel: viewModel, avatarVisibility: self.avatarVisibility)
         let hostingController = UIHostingController(rootView: detailView)
+
+        // Force inline navigation bar mode to prevent content jump after transition
+        hostingController.navigationItem.largeTitleDisplayMode = .never
+
         self.navigationController.pushViewController(hostingController, animated: true)
     }
 }
@@ -40,8 +56,8 @@ final class RepositoriesCoordinator: NSObject {
 // MARK: - RepositoriesViewControllerDelegate
 
 extension RepositoriesCoordinator: RepositoriesViewControllerDelegate {
-    func repositoriesViewController(_ viewController: RepositoriesViewController, didSelectRepository repository: Repository) {
-        self.showDetail(for: repository)
+    func repositoriesViewController(_ viewController: RepositoriesViewController, didSelectRepository repository: Repository, fromCell cell: RepositoryCell?) {
+        self.showDetail(for: repository, fromCell: cell)
     }
 }
 
@@ -57,9 +73,22 @@ extension RepositoriesCoordinator: UINavigationControllerDelegate {
         // Use custom transition when pushing to detail or popping back
         switch operation {
         case .push:
-            return RepositoryTransitionAnimator(isPresenting: true)
+            let animator = RepositoryTransitionAnimator(isPresenting: true, selectedCell: self.selectedCell, avatarVisibility: self.avatarVisibility)
+            self.selectedCell = nil // Clear after use
+            return animator
         case .pop:
-            return RepositoryTransitionAnimator(isPresenting: false)
+            // Find the cell for the repository being dismissed
+            var targetCell: RepositoryCell?
+            if let repository = self.currentRepository,
+               let listVC = toVC as? RepositoriesViewController {
+                // Find the index of this repository
+                if let index = listVC.findIndex(of: repository),
+                   let cell = listVC.cell(at: index) {
+                    targetCell = cell
+                }
+            }
+            self.currentRepository = nil
+            return RepositoryTransitionAnimator(isPresenting: false, selectedCell: targetCell, avatarVisibility: self.avatarVisibility)
         default:
             return nil
         }

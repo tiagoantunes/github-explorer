@@ -60,6 +60,24 @@ final class RepositoryCell: UICollectionViewCell {
 
     private var imageLoadTask: Task<Void, Never>?
 
+    // MARK: - Transition Support
+
+    /// Returns the avatar's frame in window coordinates for transition animations
+    var avatarFrame: CGRect {
+        return self.avatarImageView.convert(self.avatarImageView.bounds, to: nil)
+    }
+
+    /// Returns the current avatar image for transition animations
+    var avatarImage: UIImage? {
+        return self.avatarImageView.image
+    }
+
+    /// Sets the avatar visibility for transition animations
+    /// - Parameter hidden: True to hide the avatar, false to show it
+    func setAvatarHidden(_ hidden: Bool) {
+        self.avatarImageView.alpha = hidden ? 0 : 1
+    }
+
     // MARK: - Initialization
 
     override init(frame: CGRect) {
@@ -166,6 +184,7 @@ final class RepositoryCell: UICollectionViewCell {
         super.prepareForReuse()
         self.imageLoadTask?.cancel()
         self.avatarImageView.image = nil
+        self.avatarImageView.alpha = 1 // Reset alpha in case cell was hidden during transition
         self.nameLabel.text = nil
         self.descriptionLabel.text = nil
         self.starsLabel.text = nil

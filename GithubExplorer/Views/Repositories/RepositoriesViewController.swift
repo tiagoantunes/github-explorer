@@ -10,7 +10,7 @@ import UIKit
 
 /// Protocol for repositories list navigation
 protocol RepositoriesViewControllerDelegate: AnyObject {
-    func repositoriesViewController(_ viewController: RepositoriesViewController, didSelectRepository repository: Repository)
+    func repositoriesViewController(_ viewController: RepositoriesViewController, didSelectRepository repository: Repository, fromCell cell: RepositoryCell?)
 }
 
 /// Main view controller displaying the list of repositories using UICollectionView with compositional layout
@@ -354,6 +354,23 @@ final class RepositoriesViewController: UIViewController {
             self.updateUI()
         }
     }
+
+    // MARK: - Helper Methods for Transition
+
+    /// Finds the index of a repository in the current list
+    /// - Parameter repository: The repository to find
+    /// - Returns: The index if found, nil otherwise
+    func findIndex(of repository: Repository) -> Int? {
+        return self.viewModel.repositories.firstIndex(where: { $0.id == repository.id })
+    }
+
+    /// Returns the cell at the specified index if it's currently visible
+    /// - Parameter index: The index of the cell
+    /// - Returns: The cell if visible, nil otherwise
+    func cell(at index: Int) -> RepositoryCell? {
+        let indexPath = IndexPath(item: index, section: 0)
+        return self.collectionView.cellForItem(at: indexPath) as? RepositoryCell
+    }
 }
 
 // MARK: - UICollectionViewDataSource
@@ -383,7 +400,8 @@ extension RepositoriesViewController: UICollectionViewDataSource {
 extension RepositoriesViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let repository = self.viewModel.repositories[indexPath.item]
-        self.delegate?.repositoriesViewController(self, didSelectRepository: repository)
+        let cell = collectionView.cellForItem(at: indexPath) as? RepositoryCell
+        self.delegate?.repositoriesViewController(self, didSelectRepository: repository, fromCell: cell)
     }
 
     // MARK: - Pull-to-refresh handling

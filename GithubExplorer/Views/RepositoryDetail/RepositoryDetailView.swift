@@ -11,6 +11,7 @@ import SwiftUI
 /// SwiftUI view displaying detailed information about a repository
 struct RepositoryDetailView: View {
     @State var viewModel: RepositoryDetailViewModel
+    var avatarVisibility: AvatarVisibility
 
     var body: some View {
         ScrollView {
@@ -37,6 +38,7 @@ struct RepositoryDetailView: View {
                             EmptyView()
                         }
                     }
+                    .opacity(avatarVisibility.isVisible ? 1 : 0)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(self.viewModel.repository.owner.login)
@@ -114,18 +116,20 @@ struct RepositoryDetailView: View {
                 Divider()
 
                 // Link Section
-                Link(destination: URL(string: self.viewModel.repository.htmlUrl)!) {
-                    HStack {
-                        Image(systemName: "arrow.up.right.square.fill")
-                        Text("View on GitHub")
-                        Spacer()
-                        Image(systemName: "chevron.right")
+                if let url = URL(string: self.viewModel.repository.htmlUrl) {
+                    Link(destination: url) {
+                        HStack {
+                            Image(systemName: "arrow.up.right.square.fill")
+                            Text("View on GitHub")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }
+                        .font(.body)
+                        .foregroundColor(.blue)
+                        .padding()
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(12)
                     }
-                    .font(.body)
-                    .foregroundColor(.blue)
-                    .padding()
-                    .background(Color.blue.opacity(0.1))
-                    .cornerRadius(12)
                 }
 
                 Spacer()
@@ -207,7 +211,8 @@ struct DetailRowView: View {
                     updatedAt: "2026-06-20T12:00:00Z",
                     htmlUrl: "https://github.com/apple/swift"
                 )
-            )
+            ),
+            avatarVisibility: AvatarVisibility()
         )
     }
 }

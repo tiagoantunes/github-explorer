@@ -33,13 +33,13 @@ final class RepositoriesViewControllerTests: XCTestCase {
     func testPullToRefresh_ReloadsRepositories_WhenNoSearch() async {
         // GIVEN
         let mockRepositories = self.createMockRepositories()
-        self.mockRepository.fetchRepositoriesResult = .success(mockRepositories)
+        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
 
         // WHEN - Simulate pull-to-refresh without active search
         await self.mockViewModel.loadRepositories()
 
         // THEN
-        XCTAssertTrue(self.mockRepository.fetchRepositoriesCalled, "Should reload repositories on pull-to-refresh")
+        XCTAssertTrue(self.mockRepository.searchRepositoriesCalled, "Should reload repositories on pull-to-refresh")
         XCTAssertEqual(self.mockViewModel.repositories.count, 1, "Should have loaded repositories")
     }
 

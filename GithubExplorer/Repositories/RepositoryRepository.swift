@@ -11,7 +11,7 @@ import Foundation
 /// Protocol for repository data operations
 protocol RepositoryRepositoryProtocol {
     func fetchRepositories() async throws -> [Repository]
-    func searchRepositories(language: String) async throws -> [Repository]
+    func searchRepositories(language: String, page: Int) async throws -> [Repository]
 }
 
 /// Repository pattern implementation that coordinates between network and cache
@@ -51,10 +51,12 @@ final class RepositoryRepository: RepositoryRepositoryProtocol {
     }
 
     /// Searches repositories by programming language
-    /// - Parameter language: The programming language to filter by
+    /// - Parameters:
+    ///   - language: The programming language to filter by
+    ///   - page: The page number for pagination
     /// - Returns: Array of repositories matching the language
-    func searchRepositories(language: String) async throws -> [Repository] {
+    func searchRepositories(language: String, page: Int = 1) async throws -> [Repository] {
         // Search results are not cached as they vary by query
-        return try await self.apiClient.searchRepositories(language: language)
+        return try await self.apiClient.searchRepositories(language: language, page: page)
     }
 }

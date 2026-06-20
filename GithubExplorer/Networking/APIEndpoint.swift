@@ -11,7 +11,7 @@ import Foundation
 /// Github API endpoints
 enum APIEndpoint {
     case publicRepositories(since: Int)
-    case searchRepositories(language: String, sort: String, perPage: Int)
+    case searchRepositories(language: String, sort: String, perPage: Int, page: Int)
     case repositoryDetails(owner: String, repo: String)
 
     var url: URL? {
@@ -21,7 +21,7 @@ enum APIEndpoint {
         switch self {
         case .publicRepositories(let since):
             path = "/repositories?since=\(since)"
-        case .searchRepositories(let language, let sort, let perPage):
+        case .searchRepositories(let language, let sort, let perPage, let page):
             // Support both language search and general queries (like "stars:>1000")
             let query: String
             if language.contains(":") {
@@ -35,7 +35,7 @@ enum APIEndpoint {
             guard let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
                 return nil
             }
-            path = "/search/repositories?q=\(encodedQuery)&sort=\(sort)&per_page=\(perPage)"
+            path = "/search/repositories?q=\(encodedQuery)&sort=\(sort)&per_page=\(perPage)&page=\(page)"
         case .repositoryDetails(let owner, let repo):
             path = "/repos/\(owner)/\(repo)"
         }

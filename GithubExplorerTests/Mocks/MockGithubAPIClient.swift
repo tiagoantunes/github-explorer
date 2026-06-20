@@ -16,6 +16,7 @@ final class MockGithubAPIClient: GithubAPIClientProtocol {
     var fetchPublicRepositoriesCalled = false
     var searchRepositoriesCalled = false
     var lastSearchLanguage: String?
+    var lastSearchPage: Int?
 
     func fetchPublicRepositories(since: Int) async throws -> [Repository] {
         self.fetchPublicRepositoriesCalled = true
@@ -32,9 +33,10 @@ final class MockGithubAPIClient: GithubAPIClientProtocol {
         }
     }
 
-    func searchRepositories(language: String) async throws -> [Repository] {
+    func searchRepositories(language: String, page: Int) async throws -> [Repository] {
         self.searchRepositoriesCalled = true
         self.lastSearchLanguage = language
+        self.lastSearchPage = page
 
         guard let result = self.searchRepositoriesResult else {
             fatalError("searchRepositoriesResult not set")

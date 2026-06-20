@@ -11,7 +11,7 @@ import Foundation
 /// Protocol for Github API client operations
 protocol GithubAPIClientProtocol {
     func fetchPublicRepositories(since: Int) async throws -> [Repository]
-    func searchRepositories(language: String) async throws -> [Repository]
+    func searchRepositories(language: String, page: Int) async throws -> [Repository]
 }
 
 /// Github API client using URLSession with async/await
@@ -30,10 +30,12 @@ actor GithubAPIClient: GithubAPIClientProtocol {
     /// - Returns: Array of repositories
     func fetchPublicRepositories(since: Int = 0) async throws -> [Repository] {
         // Use search API to get repositories with complete data
+        // Since parameter is not used with search API, using page 1
         guard let url = APIEndpoint.searchRepositories(
             language: "stars:>1000",
             sort: "stars",
-            perPage: 30
+            perPage: 30,
+            page: 1
         ).url else {
             throw NetworkError.invalidURL
         }
@@ -43,13 +45,16 @@ actor GithubAPIClient: GithubAPIClientProtocol {
     }
 
     /// Searches repositories by programming language
-    /// - Parameter language: The programming language to filter by (e.g., "Swift", "Rust")
+    /// - Parameters:
+    ///   - language: The programming language to filter by (e.g., "Swift", "Rust")
+    ///   - page: The page number for pagination (default: 1)
     /// - Returns: Array of repositories matching the language
-    func searchRepositories(language: String) async throws -> [Repository] {
+    func searchRepositories(language: String, page: Int = 1) async throws -> [Repository] {
         guard let url = APIEndpoint.searchRepositories(
             language: language,
             sort: "stars",
-            perPage: 30
+            perPage: 30,
+            page: page
         ).url else {
             throw NetworkError.invalidURL
         }

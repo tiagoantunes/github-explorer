@@ -415,6 +415,29 @@ extension RepositoriesViewController: UICollectionViewDelegate {
             self.performActualRefresh()
         }
     }
+
+    // MARK: - Pagination handling
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // Calculate if we're near the bottom
+        let offsetY = scrollView.contentOffset.y
+        let contentHeight = scrollView.contentSize.height
+        let scrollViewHeight = scrollView.frame.size.height
+
+        // Trigger load more when user is 200 points from bottom
+        let threshold: CGFloat = 200
+        if offsetY > contentHeight - scrollViewHeight - threshold {
+            // Check if we should load more
+            if self.viewModel.canLoadMore && !self.viewModel.isLoadingMore && !self.viewModel.isLoading {
+                Task {
+                    await self.viewModel.loadMoreRepositories()
+                    await MainActor.run {
+                        self.updateUI()
+                    }
+                }
+            }
+        }
+    }
 }
 
 // MARK: - UISearchResultsUpdating

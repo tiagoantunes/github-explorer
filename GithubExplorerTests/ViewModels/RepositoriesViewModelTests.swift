@@ -30,13 +30,13 @@ final class RepositoriesViewModelTests: XCTestCase {
     func testLoadRepositories_Success() async {
         // GIVEN
         let mockRepositories = self.createMockRepositories()
-        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        self.mockRepository.fetchRepositoriesResult = .success(mockRepositories)
 
         // WHEN
         await self.sut.loadRepositories()
 
         // THEN
-        XCTAssertTrue(self.mockRepository.searchRepositoriesCalled, "Repository's searchRepositories should be called")
+        XCTAssertTrue(self.mockRepository.fetchRepositoriesCalled, "Repository's fetchRepositories should be called")
         XCTAssertFalse(self.sut.isLoading, "isLoading should be false after completion")
         XCTAssertEqual(self.sut.repositories.count, 2, "Should have 2 repositories")
         XCTAssertNil(self.sut.errorMessage, "errorMessage should be nil on success")
@@ -46,13 +46,13 @@ final class RepositoriesViewModelTests: XCTestCase {
     func testLoadRepositories_Failure_NetworkError() async {
         // GIVEN
         let expectedError = NetworkError.invalidResponse
-        self.mockRepository.searchRepositoriesResult = .failure(expectedError)
+        self.mockRepository.fetchRepositoriesResult = .failure(expectedError)
 
         // WHEN
         await self.sut.loadRepositories()
 
         // THEN
-        XCTAssertTrue(self.mockRepository.searchRepositoriesCalled, "Repository's searchRepositories should be called")
+        XCTAssertTrue(self.mockRepository.fetchRepositoriesCalled, "Repository's fetchRepositories should be called")
         XCTAssertFalse(self.sut.isLoading, "isLoading should be false after completion")
         XCTAssertEqual(self.sut.repositories.count, 0, "Should have no repositories on error")
         XCTAssertNotNil(self.sut.errorMessage, "errorMessage should be set on failure")
@@ -63,13 +63,13 @@ final class RepositoriesViewModelTests: XCTestCase {
         // GIVEN
         let resetTime = Date().addingTimeInterval(3600)
         let expectedError = NetworkError.rateLimitExceeded(resetTime: resetTime)
-        self.mockRepository.searchRepositoriesResult = .failure(expectedError)
+        self.mockRepository.fetchRepositoriesResult = .failure(expectedError)
 
         // WHEN
         await self.sut.loadRepositories()
 
         // THEN
-        XCTAssertTrue(self.mockRepository.searchRepositoriesCalled, "Repository's searchRepositories should be called")
+        XCTAssertTrue(self.mockRepository.fetchRepositoriesCalled, "Repository's fetchRepositories should be called")
         XCTAssertFalse(self.sut.isLoading, "isLoading should be false after completion")
         XCTAssertNotNil(self.sut.errorMessage, "errorMessage should be set on rate limit error")
         XCTAssertTrue(self.sut.errorMessage?.contains("Rate limit exceeded") ?? false, "Error message should mention rate limit")
@@ -79,7 +79,7 @@ final class RepositoriesViewModelTests: XCTestCase {
         // GIVEN
         self.sut.errorMessage = "Previous error"
         let mockRepositories = self.createMockRepositories()
-        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        self.mockRepository.fetchRepositoriesResult = .success(mockRepositories)
 
         // WHEN
         await self.sut.loadRepositories()
@@ -173,18 +173,18 @@ final class RepositoriesViewModelTests: XCTestCase {
 
     func testRetry_WithoutActiveSearch_LoadsPopularRepos() async {
         // GIVEN - No active search, just error on initial load
-        self.mockRepository.searchRepositoriesResult = .failure(NetworkError.invalidResponse)
+        self.mockRepository.fetchRepositoriesResult = .failure(NetworkError.invalidResponse)
         await self.sut.loadRepositories()
         XCTAssertEqual(self.sut.repositories.count, 0, "Should have no results on error")
         XCTAssertNotNil(self.sut.errorMessage, "Should have error message")
 
         // WHEN - Retry
         let mockRepositories = self.createMockRepositories()
-        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        self.mockRepository.fetchRepositoriesResult = .success(mockRepositories)
         await self.sut.retry()
 
         // THEN
-        XCTAssertEqual(self.mockRepository.lastSearchLanguage, "stars:>1000", "Should retry loading popular repos")
+        XCTAssertTrue(self.mockRepository.fetchRepositoriesCalled, "Should call fetchRepositories for popular repos")
         XCTAssertEqual(self.sut.repositories.count, 2, "Should have results after retry")
     }
 

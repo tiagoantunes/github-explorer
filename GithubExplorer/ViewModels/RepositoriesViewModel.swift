@@ -97,10 +97,10 @@ final class RepositoriesViewModel: ViewStateProvider {
         self.repository = repository
     }
 
-    /// Loads public repositories from Github
+    /// Loads popular repositories from Github with caching
     @MainActor
     func loadRepositories() async {
-        Logger.info("Loading popular repositories", log: Logger.viewModel)
+        Logger.info("Loading popular repositories (with cache support)", log: Logger.viewModel)
         self.isLoading = true
         self.errorMessage = nil
         self.currentPage = 1
@@ -110,7 +110,8 @@ final class RepositoriesViewModel: ViewStateProvider {
         defer { self.isLoading = false }
 
         do {
-            self.repositories = try await self.repository.searchRepositories(language: "stars:>1000", page: 1)
+            // Use fetchRepositories() which has cache support
+            self.repositories = try await self.repository.fetchRepositories()
             self.canLoadMore = self.repositories.count >= 30
             Logger.info("Loaded \(self.repositories.count) popular repositories", log: Logger.viewModel)
         } catch let error as NetworkError {

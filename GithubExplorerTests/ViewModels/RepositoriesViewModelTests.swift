@@ -147,6 +147,47 @@ final class RepositoriesViewModelTests: XCTestCase {
         XCTAssertNil(self.sut.errorMessage, "errorMessage should be cleared")
     }
 
+    // MARK: - Retry Tests
+
+    func testRetry_WithActiveSearch_RetriesSearch() async {
+        // GIVEN - Setup successful first search
+        let mockRepositories = self.createMockRepositories()
+        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        await self.sut.searchRepositories(language: "Swift")
+        XCTAssertEqual(self.sut.repositories.count, 2, "Should have initial results")
+
+        // Simulate search failure
+        self.mockRepository.searchRepositoriesResult = .failure(NetworkError.invalidResponse)
+        await self.sut.searchRepositories(language: "Swift")
+        XCTAssertEqual(self.sut.repositories.count, 0, "Should clear results on error")
+        XCTAssertNotNil(self.sut.errorMessage, "Should have error message")
+
+        // WHEN - Retry after error
+        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        await self.sut.retry()
+
+        // THEN
+        XCTAssertEqual(self.mockRepository.lastSearchLanguage, "Swift", "Should retry with same language")
+        XCTAssertEqual(self.sut.repositories.count, 2, "Should have results after retry")
+    }
+
+    func testRetry_WithoutActiveSearch_LoadsPopularRepos() async {
+        // GIVEN - No active search, just error on initial load
+        self.mockRepository.searchRepositoriesResult = .failure(NetworkError.invalidResponse)
+        await self.sut.loadRepositories()
+        XCTAssertEqual(self.sut.repositories.count, 0, "Should have no results on error")
+        XCTAssertNotNil(self.sut.errorMessage, "Should have error message")
+
+        // WHEN - Retry
+        let mockRepositories = self.createMockRepositories()
+        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        await self.sut.retry()
+
+        // THEN
+        XCTAssertEqual(self.mockRepository.lastSearchLanguage, "stars:>1000", "Should retry loading popular repos")
+        XCTAssertEqual(self.sut.repositories.count, 2, "Should have results after retry")
+    }
+
     // MARK: - Pagination Tests
 
     func testLoadMoreRepositories_Success() async {

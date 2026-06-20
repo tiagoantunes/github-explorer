@@ -353,9 +353,11 @@ final class RepositoriesViewController: UIViewController {
     }
 
     @objc private func handleRetry() {
+        Logger.info("User tapped retry button", log: Logger.ui)
         self.viewModel.clearError()
+
         Task {
-            await self.viewModel.loadRepositories()
+            await self.viewModel.retry()
             self.updateUI()
         }
     }

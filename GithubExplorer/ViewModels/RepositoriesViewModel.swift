@@ -43,10 +43,12 @@ final class RepositoriesViewModel {
             Logger.info("Loaded \(self.repositories.count) popular repositories", log: Logger.viewModel)
         } catch let error as NetworkError {
             Logger.error("Failed to load repositories", error: error, log: Logger.viewModel)
+            self.repositories = [] // Clear results on error
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         } catch {
             Logger.error("Failed to load repositories", error: error, log: Logger.viewModel)
+            self.repositories = [] // Clear results on error
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         }
@@ -78,10 +80,12 @@ final class RepositoriesViewModel {
             self.canLoadMore = self.repositories.count >= 30
         } catch let error as NetworkError {
             Logger.error("Search failed for language '\(language)'", error: error, log: Logger.viewModel)
+            self.repositories = [] // Clear results on error
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         } catch {
             Logger.error("Search failed for language '\(language)'", error: error, log: Logger.viewModel)
+            self.repositories = [] // Clear results on error
             self.errorMessage = error.localizedDescription
             self.canLoadMore = false
         }
@@ -147,5 +151,19 @@ final class RepositoriesViewModel {
     /// Clears any error messages
     func clearError() {
         self.errorMessage = nil
+    }
+
+    /// Retries the last operation (search or load)
+    @MainActor
+    func retry() async {
+        Logger.info("Retrying last operation", log: Logger.viewModel)
+
+        if let searchLanguage = self.currentSearchLanguage, !searchLanguage.isEmpty {
+            // Retry last search
+            await self.searchRepositories(language: searchLanguage)
+        } else {
+            // Retry loading popular repositories
+            await self.loadRepositories()
+        }
     }
 }

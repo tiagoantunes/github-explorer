@@ -28,6 +28,11 @@ final class RepositoriesViewController: UIViewController {
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.register(RepositoryCell.self, forCellWithReuseIdentifier: RepositoryCell.reuseIdentifier)
+        collectionView.register(
+            LoadingFooterView.self,
+            forSupplementaryViewOfKind: UICollectionView.elementKindSectionFooter,
+            withReuseIdentifier: LoadingFooterView.reuseIdentifier
+        )
 
         // Configure for proper pull-to-refresh behavior
         collectionView.alwaysBounceVertical = true
@@ -289,6 +294,18 @@ final class RepositoriesViewController: UIViewController {
         section.interGroupSpacing = 8
         section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)
 
+        // Add footer for loading/error states during pagination
+        let footerSize = NSCollectionLayoutSize(
+            widthDimension: .fractionalWidth(1.0),
+            heightDimension: .estimated(80)
+        )
+        let footer = NSCollectionLayoutBoundarySupplementaryItem(
+            layoutSize: footerSize,
+            elementKind: UICollectionView.elementKindSectionFooter,
+            alignment: .bottom
+        )
+        section.boundarySupplementaryItems = [footer]
+
         return UICollectionViewCompositionalLayout(section: section)
     }
 
@@ -394,6 +411,17 @@ final class RepositoriesViewController: UIViewController {
         }
     }
 
+    private func handleLoadMoreRetry() {
+        Logger.info("User tapped retry on pagination footer", log: Logger.ui)
+
+        Task {
+            await self.viewModel.retryLoadMore()
+            await MainActor.run {
+                self.collectionView.reloadData() // Refresh footer
+            }
+        }
+    }
+
     // MARK: - Helper Methods for Transition
 
     /// Finds the index of a repository in the current list
@@ -432,6 +460,32 @@ extension RepositoriesViewController: UICollectionViewDataSource {
 
         return cell
     }
+
+    func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
+        guard kind == UICollectionView.elementKindSectionFooter else {
+            return UICollectionReusableView()
+        }
+
+        guard let footer = collectionView.dequeueReusableSupplementaryView(
+            ofKind: kind,
+            withReuseIdentifier: LoadingFooterView.reuseIdentifier,
+            for: indexPath
+        ) as? LoadingFooterView else {
+            return UICollectionReusableView()
+        }
+
+        // Configure footer based on ViewModel state only (proper encapsulation)
+        if self.viewModel.showPaginationFooter {
+            footer.configure(isLoading: self.viewModel.isLoadingMore, error: self.viewModel.paginationError)
+            footer.onRetry = { [weak self] in
+                self?.handleLoadMoreRetry()
+            }
+        } else {
+            footer.configure(isLoading: false, error: nil)
+        }
+
+        return footer
+    }
 }
 
 // MARK: - UICollectionViewDelegate
@@ -467,13 +521,14 @@ extension RepositoriesViewController: UICollectionViewDelegate {
         // Trigger load more when user is 200 points from bottom
         let threshold: CGFloat = 200
         if offsetY > contentHeight - scrollViewHeight - threshold {
-            // Check if we should load more
-            if self.viewModel.canLoadMore && !self.viewModel.isLoadingMore && !self.viewModel.isLoading {
+            // Check if we should load more (ViewModel decides based on all state)
+            if self.viewModel.shouldLoadMore {
                 Logger.debug("Pagination threshold reached, triggering load more", log: Logger.ui)
                 Task {
                     await self.viewModel.loadMoreRepositories()
                     await MainActor.run {
                         self.updateUI()
+                        self.collectionView.reloadData() // Refresh footer state
                     }
                 }
             }

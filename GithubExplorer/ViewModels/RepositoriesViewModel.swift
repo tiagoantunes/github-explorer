@@ -48,11 +48,22 @@ final class RepositoriesViewModel: ViewStateProvider {
     var isLoading = false
     var isLoadingMore = false
     var errorMessage: String?
+    var paginationError: String?
 
     private let repository: RepositoryRepositoryProtocol
     private var currentPage = 1
     private var currentSearchLanguage: String?
     private(set) var canLoadMore = true
+
+    /// Whether we should trigger automatic load more (no error, can load more, not already loading)
+    var shouldLoadMore: Bool {
+        return self.canLoadMore && !self.isLoadingMore && !self.isLoading && self.paginationError == nil
+    }
+
+    /// Whether the pagination footer should be visible (loading or error state)
+    var showPaginationFooter: Bool {
+        return self.isLoadingMore || self.paginationError != nil
+    }
 
     // MARK: - View State
 
@@ -200,18 +211,33 @@ final class RepositoriesViewModel: ViewStateProvider {
             Logger.info("Total repositories after pagination: \(self.repositories.count)", log: Logger.viewModel)
 
         } catch let error as NetworkError {
-            // Don't show error for pagination failures, just stop loading more
+            // Store pagination error for display
             Logger.error("Pagination failed on page \(self.currentPage)", error: error, log: Logger.viewModel)
-            self.canLoadMore = false
+            self.paginationError = error.localizedDescription
+            self.currentPage -= 1 // Rollback page increment so retry works
         } catch {
             Logger.error("Pagination failed on page \(self.currentPage)", error: error, log: Logger.viewModel)
-            self.canLoadMore = false
+            self.paginationError = error.localizedDescription
+            self.currentPage -= 1 // Rollback page increment so retry works
         }
     }
 
     /// Clears any error messages
     func clearError() {
         self.errorMessage = nil
+    }
+
+    /// Clears pagination error
+    func clearPaginationError() {
+        self.paginationError = nil
+    }
+
+    /// Retries loading more repositories after a pagination error
+    @MainActor
+    func retryLoadMore() async {
+        Logger.info("Retrying pagination after error", log: Logger.viewModel)
+        self.paginationError = nil
+        await self.loadMoreRepositories()
     }
 
     /// Retries the last operation (search or load)

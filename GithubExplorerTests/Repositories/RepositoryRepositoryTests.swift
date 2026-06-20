@@ -9,19 +9,49 @@
 import XCTest
 @testable import GithubExplorer
 
+// MARK: - Mock Cache
+
+final class MockRepositoryCache: RepositoryCacheProtocol {
+    var savedRepositories: [Repository]?
+    var loadResult: [Repository]?
+    var shouldReturnValid = false
+    var clearCalled = false
+
+    func save(_ repositories: [Repository]) throws {
+        self.savedRepositories = repositories
+    }
+
+    func load() throws -> [Repository]? {
+        return self.loadResult
+    }
+
+    func clear() {
+        self.clearCalled = true
+        self.savedRepositories = nil
+        self.loadResult = nil
+    }
+
+    func isCacheValid() -> Bool {
+        return self.shouldReturnValid
+    }
+}
+
 final class RepositoryRepositoryTests: XCTestCase {
     var sut: RepositoryRepository!
     var mockAPIClient: MockGithubAPIClient!
+    var mockCache: MockRepositoryCache!
 
     override func setUp() {
         super.setUp()
         self.mockAPIClient = MockGithubAPIClient()
-        self.sut = RepositoryRepository(apiClient: self.mockAPIClient)
+        self.mockCache = MockRepositoryCache()
+        self.sut = RepositoryRepository(apiClient: self.mockAPIClient, cache: self.mockCache)
     }
 
     override func tearDown() {
         self.sut = nil
         self.mockAPIClient = nil
+        self.mockCache = nil
         super.tearDown()
     }
 

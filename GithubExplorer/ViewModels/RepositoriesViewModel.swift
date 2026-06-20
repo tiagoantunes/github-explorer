@@ -54,6 +54,7 @@ final class RepositoriesViewModel: ViewStateProvider {
     private var currentPage = 1
     private var currentSearchLanguage: String?
     private(set) var canLoadMore = true
+    private(set) var currentSortOption: SortOption = .stars
 
     /// Whether we should trigger automatic load more (no error, can load more, not already loading)
     var shouldLoadMore: Bool {
@@ -100,7 +101,7 @@ final class RepositoriesViewModel: ViewStateProvider {
     /// Loads popular repositories from Github with caching
     @MainActor
     func loadRepositories() async {
-        Logger.info("Loading popular repositories (with cache support)", log: Logger.viewModel)
+        Logger.info("Loading popular repositories (with cache support), sortBy=\(self.currentSortOption.apiValue)", log: Logger.viewModel)
         self.isLoading = true
         self.errorMessage = nil
         self.currentPage = 1
@@ -110,8 +111,8 @@ final class RepositoriesViewModel: ViewStateProvider {
         defer { self.isLoading = false }
 
         do {
-            // Use fetchRepositories() which has cache support
-            self.repositories = try await self.repository.fetchRepositories()
+            // Use fetchRepositories() which has cache support for all sort options
+            self.repositories = try await self.repository.fetchRepositories(sortBy: self.currentSortOption)
             self.canLoadMore = self.repositories.count >= 30
             Logger.info("Loaded \(self.repositories.count) popular repositories", log: Logger.viewModel)
         } catch let error as NetworkError {
@@ -147,7 +148,7 @@ final class RepositoriesViewModel: ViewStateProvider {
         defer { self.isLoading = false }
 
         do {
-            self.repositories = try await self.repository.searchRepositories(language: language, page: 1)
+            self.repositories = try await self.repository.searchRepositories(language: language, page: 1, sortBy: self.currentSortOption)
             Logger.info("Search completed: found \(self.repositories.count) repositories for '\(language)'", log: Logger.viewModel)
             // Github API returns max 1000 results (100 pages * 10 items), but we limit to reasonable amount
             self.canLoadMore = self.repositories.count >= 30
@@ -183,11 +184,11 @@ final class RepositoriesViewModel: ViewStateProvider {
             if let searchLanguage = self.currentSearchLanguage, !searchLanguage.isEmpty {
                 // Searching by language
                 Logger.debug("Loading more for search: '\(searchLanguage)'", log: Logger.viewModel)
-                newRepositories = try await self.repository.searchRepositories(language: searchLanguage, page: self.currentPage)
+                newRepositories = try await self.repository.searchRepositories(language: searchLanguage, page: self.currentPage, sortBy: self.currentSortOption)
             } else {
                 // Loading popular repos (initial screen)
                 Logger.debug("Loading more popular repositories", log: Logger.viewModel)
-                newRepositories = try await self.repository.searchRepositories(language: "stars:>1000", page: self.currentPage)
+                newRepositories = try await self.repository.searchRepositories(language: "stars:>1000", page: self.currentPage, sortBy: self.currentSortOption)
             }
 
             Logger.info("Loaded \(newRepositories.count) repositories on page \(self.currentPage)", log: Logger.viewModel)
@@ -251,6 +252,26 @@ final class RepositoriesViewModel: ViewStateProvider {
             await self.searchRepositories(language: searchLanguage)
         } else {
             // Retry loading popular repositories
+            await self.loadRepositories()
+        }
+    }
+
+    /// Changes the sort option and reloads data
+    @MainActor
+    func changeSortOption(_ sortOption: SortOption) async {
+        guard sortOption != self.currentSortOption else {
+            Logger.debug("Sort option unchanged: \(sortOption.displayName)", log: Logger.viewModel)
+            return
+        }
+
+        Logger.info("Changing sort option to: \(sortOption.displayName)", log: Logger.viewModel)
+        self.currentSortOption = sortOption
+
+        // Reload with new sort option
+        // (loadRepositories/searchRepositories will set isLoading = true)
+        if let searchLanguage = self.currentSearchLanguage, !searchLanguage.isEmpty {
+            await self.searchRepositories(language: searchLanguage)
+        } else {
             await self.loadRepositories()
         }
     }

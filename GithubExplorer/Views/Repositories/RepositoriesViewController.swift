@@ -140,12 +140,13 @@ final class RepositoriesViewController: UIViewController {
         errorMessageLabel.textAlignment = .center
         errorMessageLabel.numberOfLines = 0
 
-        errorRetryButton.setTitle("Try Again", for: .normal)
-        errorRetryButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
-        errorRetryButton.contentEdgeInsets = UIEdgeInsets(top: 12, left: 24, bottom: 12, right: 24)
-        errorRetryButton.backgroundColor = .systemBlue
-        errorRetryButton.setTitleColor(.white, for: .normal)
-        errorRetryButton.layer.cornerRadius = 10
+        var buttonConfig = UIButton.Configuration.filled()
+        buttonConfig.title = "Try Again"
+        buttonConfig.baseBackgroundColor = .systemBlue
+        buttonConfig.baseForegroundColor = .white
+        buttonConfig.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 24, bottom: 12, trailing: 24)
+        buttonConfig.cornerStyle = .medium
+        errorRetryButton.configuration = buttonConfig
         errorRetryButton.addTarget(self, action: #selector(handleRetry), for: .touchUpInside)
 
         stackView.addArrangedSubview(errorImageView)
@@ -208,6 +209,15 @@ final class RepositoriesViewController: UIViewController {
         self.navigationItem.searchController = self.searchController
         self.navigationItem.hidesSearchBarWhenScrolling = false
         self.definesPresentationContext = true
+
+        // Add sort button to right bar button item
+        let sortButton = UIBarButtonItem(
+            title: self.viewModel.currentSortOption.displayName,
+            style: .plain,
+            target: self,
+            action: #selector(handleSortButtonTap)
+        )
+        self.navigationItem.rightBarButtonItem = sortButton
 
         self.view.addSubview(self.collectionView)
         self.view.addSubview(self.emptyStateView)
@@ -419,6 +429,62 @@ final class RepositoriesViewController: UIViewController {
             await MainActor.run {
                 self.collectionView.reloadData() // Refresh footer
             }
+        }
+    }
+
+    @objc private func handleSortButtonTap() {
+        Logger.info("User tapped sort button", log: Logger.ui)
+        self.showSortOptions()
+    }
+
+    private func updateSortButtonTitle() {
+        self.navigationItem.rightBarButtonItem?.title = self.viewModel.currentSortOption.displayName
+    }
+
+    private func scrollToTop() {
+        guard !self.viewModel.repositories.isEmpty else { return }
+        self.collectionView.scrollToItem(at: IndexPath(item: 0, section: 0), at: .top, animated: true)
+    }
+
+    private func showSortOptions() {
+        let alertController = UIAlertController(
+            title: "Sort Repositories",
+            message: "Choose how to sort the list",
+            preferredStyle: .actionSheet
+        )
+
+        // Add action for each sort option
+        for sortOption in SortOption.allCases {
+            let action = UIAlertAction(
+                title: sortOption.displayName,
+                style: .default
+            ) { [weak self] _ in
+                self?.handleSortSelection(sortOption)
+            }
+
+            // Add checkmark if currently selected
+            if sortOption == self.viewModel.currentSortOption {
+                action.setValue(true, forKey: "checked")
+            }
+
+            alertController.addAction(action)
+        }
+
+        // Present (no cancel button - user can tap outside to dismiss)
+        self.present(alertController, animated: true)
+    }
+
+    private func handleSortSelection(_ sortOption: SortOption) {
+        Logger.info("User selected sort option: \(sortOption.displayName)", log: Logger.ui)
+
+        Task { @MainActor in
+            // Start the sort operation
+            await self.viewModel.changeSortOption(sortOption)
+
+            // Update UI after sort completes
+            self.updateUI()
+            self.updateSortButtonTitle()
+            self.scrollToTop()
         }
     }
 

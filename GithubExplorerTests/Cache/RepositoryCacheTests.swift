@@ -35,10 +35,10 @@ final class RepositoryCacheTests: XCTestCase {
         let repositories = self.createMockRepositories()
 
         // WHEN
-        try self.sut.save(repositories)
+        try self.sut.save(repositories, sortBy: .stars)
 
         // THEN
-        let loaded = try self.sut.load()
+        let loaded = try self.sut.load(sortBy: .stars)
         XCTAssertEqual(loaded?.count, 2, "Should save and load 2 repositories")
         XCTAssertEqual(loaded?.first?.id, 1, "Should preserve repository data")
     }
@@ -47,7 +47,7 @@ final class RepositoryCacheTests: XCTestCase {
 
     func testLoad_ReturnsNil_WhenNoCachedData() throws {
         // WHEN
-        let loaded = try self.sut.load()
+        let loaded = try self.sut.load(sortBy: .stars)
 
         // THEN
         XCTAssertNil(loaded, "Should return nil when no data cached")
@@ -56,14 +56,14 @@ final class RepositoryCacheTests: XCTestCase {
     func testLoad_ReturnsNil_WhenCacheExpired() throws {
         // GIVEN
         let repositories = self.createMockRepositories()
-        try self.sut.save(repositories)
+        try self.sut.save(repositories, sortBy: .stars)
 
         // Manually set timestamp to 2 hours ago
         let expiredDate = Date().addingTimeInterval(-7200)
-        self.mockUserDefaults.set(expiredDate, forKey: "cache_timestamp")
+        self.mockUserDefaults.set(expiredDate, forKey: "cache_timestamp_stars")
 
         // WHEN
-        let loaded = try self.sut.load()
+        let loaded = try self.sut.load(sortBy: .stars)
 
         // THEN
         XCTAssertNil(loaded, "Should return nil when cache expired")
@@ -72,10 +72,10 @@ final class RepositoryCacheTests: XCTestCase {
     func testLoad_ReturnsData_WhenCacheValid() throws {
         // GIVEN
         let repositories = self.createMockRepositories()
-        try self.sut.save(repositories)
+        try self.sut.save(repositories, sortBy: .stars)
 
         // WHEN
-        let loaded = try self.sut.load()
+        let loaded = try self.sut.load(sortBy: .stars)
 
         // THEN
         XCTAssertNotNil(loaded, "Should return data when cache is valid")
@@ -87,21 +87,24 @@ final class RepositoryCacheTests: XCTestCase {
     func testClear_RemovesAllCachedData() throws {
         // GIVEN
         let repositories = self.createMockRepositories()
-        try self.sut.save(repositories)
+        try self.sut.save(repositories, sortBy: .stars)
+        try self.sut.save(repositories, sortBy: .forks)
 
         // WHEN
         self.sut.clear()
 
         // THEN
-        let loaded = try self.sut.load()
-        XCTAssertNil(loaded, "Should return nil after clearing cache")
+        let loadedStars = try self.sut.load(sortBy: .stars)
+        let loadedForks = try self.sut.load(sortBy: .forks)
+        XCTAssertNil(loadedStars, "Should return nil after clearing cache")
+        XCTAssertNil(loadedForks, "Should return nil after clearing cache")
     }
 
     // MARK: - Cache Validity Tests
 
     func testIsCacheValid_ReturnsFalse_WhenNoTimestamp() {
         // WHEN
-        let isValid = self.sut.isCacheValid()
+        let isValid = self.sut.isCacheValid(sortBy: .stars)
 
         // THEN
         XCTAssertFalse(isValid, "Should return false when no timestamp exists")
@@ -110,10 +113,10 @@ final class RepositoryCacheTests: XCTestCase {
     func testIsCacheValid_ReturnsFalse_WhenExpired() {
         // GIVEN
         let expiredDate = Date().addingTimeInterval(-7200) // 2 hours ago
-        self.mockUserDefaults.set(expiredDate, forKey: "cache_timestamp")
+        self.mockUserDefaults.set(expiredDate, forKey: "cache_timestamp_stars")
 
         // WHEN
-        let isValid = self.sut.isCacheValid()
+        let isValid = self.sut.isCacheValid(sortBy: .stars)
 
         // THEN
         XCTAssertFalse(isValid, "Should return false when cache expired")
@@ -122,10 +125,10 @@ final class RepositoryCacheTests: XCTestCase {
     func testIsCacheValid_ReturnsTrue_WhenValid() {
         // GIVEN
         let recentDate = Date().addingTimeInterval(-1800) // 30 minutes ago
-        self.mockUserDefaults.set(recentDate, forKey: "cache_timestamp")
+        self.mockUserDefaults.set(recentDate, forKey: "cache_timestamp_stars")
 
         // WHEN
-        let isValid = self.sut.isCacheValid()
+        let isValid = self.sut.isCacheValid(sortBy: .stars)
 
         // THEN
         XCTAssertTrue(isValid, "Should return true when cache is within expiry")

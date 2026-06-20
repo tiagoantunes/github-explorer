@@ -32,14 +32,15 @@ final class LoadingFooterView: UICollectionReusableView {
     }()
 
     private let retryButton: UIButton = {
-        let button = UIButton(type: .system)
+        var config = UIButton.Configuration.filled()
+        config.title = "Retry"
+        config.baseBackgroundColor = .systemBlue
+        config.baseForegroundColor = .white
+        config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 24)
+        config.cornerStyle = .medium
+
+        let button = UIButton(configuration: config)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setTitle("Retry", for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
-        button.contentEdgeInsets = UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16)
-        button.backgroundColor = .systemBlue
-        button.setTitleColor(.white, for: .normal)
-        button.layer.cornerRadius = 8
         return button
     }()
 

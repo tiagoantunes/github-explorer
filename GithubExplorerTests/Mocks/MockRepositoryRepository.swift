@@ -15,10 +15,12 @@ final class MockRepositoryRepository: RepositoryRepositoryProtocol {
     var searchRepositoriesResult: Result<[Repository], Error>?
     var fetchRepositoriesCalled = false
     var searchRepositoriesCalled = false
+    var searchRepositoriesCallCount = 0
     var lastSearchLanguage: String?
     var lastSearchPage: Int?
+    var lastSearchSortBy: String?
 
-    func fetchRepositories() async throws -> [Repository] {
+    func fetchRepositories(sortBy: SortOption) async throws -> [Repository] {
         self.fetchRepositoriesCalled = true
 
         guard let result = self.fetchRepositoriesResult else {
@@ -33,10 +35,12 @@ final class MockRepositoryRepository: RepositoryRepositoryProtocol {
         }
     }
 
-    func searchRepositories(language: String, page: Int) async throws -> [Repository] {
+    func searchRepositories(language: String, page: Int, sortBy: SortOption) async throws -> [Repository] {
         self.searchRepositoriesCalled = true
+        self.searchRepositoriesCallCount += 1
         self.lastSearchLanguage = language
         self.lastSearchPage = page
+        self.lastSearchSortBy = sortBy.apiValue  // Store as string for assertion
 
         guard let result = self.searchRepositoriesResult else {
             fatalError("searchRepositoriesResult not set")

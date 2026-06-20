@@ -10,8 +10,8 @@ import Foundation
 
 /// Protocol for repository data operations
 protocol RepositoryRepositoryProtocol {
-    func fetchRepositories() async throws -> [Repository]
-    func searchRepositories(language: String, page: Int) async throws -> [Repository]
+    func fetchRepositories(sortBy: SortOption) async throws -> [Repository]
+    func searchRepositories(language: String, page: Int, sortBy: SortOption) async throws -> [Repository]
 }
 
 /// Repository pattern implementation that coordinates between network and cache
@@ -25,13 +25,14 @@ final class RepositoryRepository: RepositoryRepositoryProtocol {
     }
 
     /// Fetches public repositories from Github API with caching
+    /// - Parameter sortBy: Sort option for repositories
     /// - Returns: Array of repositories
-    func fetchRepositories() async throws -> [Repository] {
-        Logger.debug("Attempting to fetch repositories with cache fallback", log: Logger.cache)
+    func fetchRepositories(sortBy: SortOption = .stars) async throws -> [Repository] {
+        Logger.debug("Attempting to fetch repositories with cache fallback, sortBy=\(sortBy.apiValue)", log: Logger.cache)
 
         // Try to load from cache first if valid
-        if let cachedRepositories = try? self.cache.load(), !cachedRepositories.isEmpty {
-            Logger.info("Loaded \(cachedRepositories.count) repositories from cache", log: Logger.cache)
+        if let cachedRepositories = try? self.cache.load(sortBy: sortBy), !cachedRepositories.isEmpty {
+            Logger.info("Loaded \(cachedRepositories.count) repositories from cache (sortBy=\(sortBy.apiValue))", log: Logger.cache)
             return cachedRepositories
         }
 
@@ -39,18 +40,18 @@ final class RepositoryRepository: RepositoryRepositoryProtocol {
 
         // Fetch from network
         do {
-            let repositories = try await self.apiClient.fetchPublicRepositories(since: 0)
+            let repositories = try await self.apiClient.fetchPublicRepositories(since: 0, sortBy: sortBy.apiValue)
 
             // Save to cache
-            try? self.cache.save(repositories)
-            Logger.info("Saved \(repositories.count) repositories to cache", log: Logger.cache)
+            try? self.cache.save(repositories, sortBy: sortBy)
+            Logger.info("Saved \(repositories.count) repositories to cache (sortBy=\(sortBy.apiValue))", log: Logger.cache)
 
             return repositories
         } catch {
             Logger.warning("Network fetch failed, checking for expired cache", log: Logger.cache)
 
             // If network fails and we have expired cache, use it as fallback
-            if let cachedRepositories = try? self.cache.load(), !cachedRepositories.isEmpty {
+            if let cachedRepositories = try? self.cache.load(sortBy: sortBy), !cachedRepositories.isEmpty {
                 Logger.info("Using expired cache with \(cachedRepositories.count) repositories as fallback", log: Logger.cache)
                 return cachedRepositories
             }
@@ -64,10 +65,11 @@ final class RepositoryRepository: RepositoryRepositoryProtocol {
     /// - Parameters:
     ///   - language: The programming language to filter by
     ///   - page: The page number for pagination
+    ///   - sortBy: Sort criteria (stars, forks, updated)
     /// - Returns: Array of repositories matching the language
-    func searchRepositories(language: String, page: Int = 1) async throws -> [Repository] {
-        Logger.debug("Repository layer: searching for language='\(language)', page=\(page)", log: Logger.viewModel)
+    func searchRepositories(language: String, page: Int = 1, sortBy: SortOption = .stars) async throws -> [Repository] {
+        Logger.debug("Repository layer: searching for language='\(language)', page=\(page), sortBy=\(sortBy.apiValue)", log: Logger.viewModel)
         // Search results are not cached as they vary by query
-        return try await self.apiClient.searchRepositories(language: language, page: page)
+        return try await self.apiClient.searchRepositories(language: language, page: page, sortBy: sortBy.apiValue)
     }
 }

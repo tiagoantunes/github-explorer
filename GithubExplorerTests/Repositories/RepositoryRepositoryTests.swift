@@ -17,11 +17,11 @@ final class MockRepositoryCache: RepositoryCacheProtocol {
     var shouldReturnValid = false
     var clearCalled = false
 
-    func save(_ repositories: [Repository]) throws {
+    func save(_ repositories: [Repository], sortBy: SortOption) throws {
         self.savedRepositories = repositories
     }
 
-    func load() throws -> [Repository]? {
+    func load(sortBy: SortOption) throws -> [Repository]? {
         return self.loadResult
     }
 
@@ -31,7 +31,7 @@ final class MockRepositoryCache: RepositoryCacheProtocol {
         self.loadResult = nil
     }
 
-    func isCacheValid() -> Bool {
+    func isCacheValid(sortBy: SortOption) -> Bool {
         return self.shouldReturnValid
     }
 }

@@ -13,38 +13,44 @@ import Foundation
 
 /// Protocol for repository caching operations
 protocol RepositoryCacheProtocol {
-    func save(_ repositories: [Repository]) throws
-    func load() throws -> [Repository]?
+    func save(_ repositories: [Repository], sortBy: SortOption) throws
+    func load(sortBy: SortOption) throws -> [Repository]?
     func clear()
-    func isCacheValid() -> Bool
+    func isCacheValid(sortBy: SortOption) -> Bool
 }
 
 /// Cache implementation using UserDefaults with 1-hour expiry
+/// Supports separate caches for each sort option (stars, forks, updated)
 final class RepositoryCache: RepositoryCacheProtocol {
-    private let cacheKey = "cached_repositories"
-    private let timestampKey = "cache_timestamp"
     private let cacheExpiry: TimeInterval = 3600 // 1 hour
-
     private let userDefaults: UserDefaults
 
     init(userDefaults: UserDefaults = .standard) {
         self.userDefaults = userDefaults
     }
 
-    func save(_ repositories: [Repository]) throws {
+    private func cacheKey(for sortBy: SortOption) -> String {
+        return "cached_repositories_\(sortBy.rawValue)"
+    }
+
+    private func timestampKey(for sortBy: SortOption) -> String {
+        return "cache_timestamp_\(sortBy.rawValue)"
+    }
+
+    func save(_ repositories: [Repository], sortBy: SortOption) throws {
         let encoder = JSONEncoder()
         let data = try encoder.encode(repositories)
 
-        self.userDefaults.set(data, forKey: self.cacheKey)
-        self.userDefaults.set(Date(), forKey: self.timestampKey)
+        self.userDefaults.set(data, forKey: self.cacheKey(for: sortBy))
+        self.userDefaults.set(Date(), forKey: self.timestampKey(for: sortBy))
     }
 
-    func load() throws -> [Repository]? {
-        guard self.isCacheValid() else {
+    func load(sortBy: SortOption) throws -> [Repository]? {
+        guard self.isCacheValid(sortBy: sortBy) else {
             return nil
         }
 
-        guard let data = self.userDefaults.data(forKey: self.cacheKey) else {
+        guard let data = self.userDefaults.data(forKey: self.cacheKey(for: sortBy)) else {
             return nil
         }
 
@@ -53,12 +59,15 @@ final class RepositoryCache: RepositoryCacheProtocol {
     }
 
     func clear() {
-        self.userDefaults.removeObject(forKey: self.cacheKey)
-        self.userDefaults.removeObject(forKey: self.timestampKey)
+        // Clear all sort caches
+        for sortOption in SortOption.allCases {
+            self.userDefaults.removeObject(forKey: self.cacheKey(for: sortOption))
+            self.userDefaults.removeObject(forKey: self.timestampKey(for: sortOption))
+        }
     }
 
-    func isCacheValid() -> Bool {
-        guard let timestamp = self.userDefaults.object(forKey: self.timestampKey) as? Date else {
+    func isCacheValid(sortBy: SortOption) -> Bool {
+        guard let timestamp = self.userDefaults.object(forKey: self.timestampKey(for: sortBy)) as? Date else {
             return false
         }
 

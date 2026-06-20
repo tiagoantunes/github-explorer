@@ -10,8 +10,8 @@ import Foundation
 
 /// Protocol for Github API client operations
 protocol GithubAPIClientProtocol {
-    func fetchPublicRepositories(since: Int) async throws -> [Repository]
-    func searchRepositories(language: String, page: Int) async throws -> [Repository]
+    func fetchPublicRepositories(since: Int, sortBy: String) async throws -> [Repository]
+    func searchRepositories(language: String, page: Int, sortBy: String) async throws -> [Repository]
 }
 
 /// Github API client using URLSession with async/await
@@ -26,16 +26,18 @@ actor GithubAPIClient: GithubAPIClientProtocol {
 
     /// Fetches public repositories from Github
     /// Note: Uses search API with stars filter since /repositories endpoint lacks needed fields
-    /// - Parameter since: The ID of the last repository seen (for pagination)
+    /// - Parameters:
+    ///   - since: The ID of the last repository seen (for pagination)
+    ///   - sortBy: Sort criteria (stars, forks, updated)
     /// - Returns: Array of repositories
-    func fetchPublicRepositories(since: Int = 0) async throws -> [Repository] {
-        Logger.debug("Fetching public repositories with since=\(since)", log: Logger.network)
+    func fetchPublicRepositories(since: Int = 0, sortBy: String = "stars") async throws -> [Repository] {
+        Logger.debug("Fetching public repositories with since=\(since), sortBy=\(sortBy)", log: Logger.network)
 
         // Use search API to get repositories with complete data
         // Since parameter is not used with search API, using page 1
         guard let url = APIEndpoint.searchRepositories(
             language: "stars:>1000",
-            sort: "stars",
+            sort: sortBy,
             perPage: 30,
             page: 1
         ).url else {
@@ -44,7 +46,7 @@ actor GithubAPIClient: GithubAPIClientProtocol {
         }
 
         let response: SearchResponse = try await performRequest(url: url)
-        Logger.info("Fetched \(response.items.count) public repositories", log: Logger.network)
+        Logger.info("Fetched \(response.items.count) public repositories with sortBy=\(sortBy)", log: Logger.network)
         return response.items
     }
 
@@ -52,13 +54,14 @@ actor GithubAPIClient: GithubAPIClientProtocol {
     /// - Parameters:
     ///   - language: The programming language to filter by (e.g., "Swift", "Rust")
     ///   - page: The page number for pagination (default: 1)
+    ///   - sortBy: Sort criteria (stars, forks, updated)
     /// - Returns: Array of repositories matching the language
-    func searchRepositories(language: String, page: Int = 1) async throws -> [Repository] {
-        Logger.debug("Searching repositories: language='\(language)', page=\(page)", log: Logger.network)
+    func searchRepositories(language: String, page: Int = 1, sortBy: String = "stars") async throws -> [Repository] {
+        Logger.debug("Searching repositories: language='\(language)', page=\(page), sortBy=\(sortBy)", log: Logger.network)
 
         guard let url = APIEndpoint.searchRepositories(
             language: language,
-            sort: "stars",
+            sort: sortBy,
             perPage: 30,
             page: page
         ).url else {
@@ -67,7 +70,7 @@ actor GithubAPIClient: GithubAPIClientProtocol {
         }
 
         let response: SearchResponse = try await performRequest(url: url)
-        Logger.info("Search returned \(response.items.count) repositories for language='\(language)' page=\(page)", log: Logger.network)
+        Logger.info("Search returned \(response.items.count) repositories for language='\(language)' page=\(page) sortBy=\(sortBy)", log: Logger.network)
         return response.items
     }
 

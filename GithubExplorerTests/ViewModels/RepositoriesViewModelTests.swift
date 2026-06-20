@@ -297,6 +297,56 @@ final class RepositoriesViewModelTests: XCTestCase {
         XCTAssertEqual(self.mockRepository.lastSearchPage, 1, "Should reset to page 1 on new search")
     }
 
+    // MARK: - Sort Tests
+
+    func testChangeSortOption_ReloadsWithNewSort() async {
+        // GIVEN
+        let mockRepositories = self.createMockRepositories()
+        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        await self.sut.searchRepositories(language: "Swift")
+
+        XCTAssertEqual(self.mockRepository.lastSearchSortBy, "stars", "Default sort should be stars")
+
+        // WHEN - Change to forks sort
+        await self.sut.changeSortOption(.forks)
+
+        // THEN
+        XCTAssertEqual(self.sut.currentSortOption, .forks, "Sort option should update")
+        XCTAssertEqual(self.mockRepository.lastSearchSortBy, "forks", "Should search with forks sort")
+        XCTAssertEqual(self.sut.repositories.count, 2, "Should reload repositories")
+    }
+
+    func testChangeSortOption_SameOption_DoesNotReload() async {
+        // GIVEN
+        let mockRepositories = self.createMockRepositories()
+        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        await self.sut.searchRepositories(language: "Swift")
+
+        let initialCallCount = self.mockRepository.searchRepositoriesCallCount
+
+        // WHEN - Change to same sort option
+        await self.sut.changeSortOption(.stars)
+
+        // THEN
+        XCTAssertEqual(self.mockRepository.searchRepositoriesCallCount, initialCallCount, "Should not reload if sort unchanged")
+    }
+
+    func testChangeSortOption_PersistsAcrossSearches() async {
+        // GIVEN
+        let mockRepositories = self.createMockRepositories()
+        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+
+        // Change to updated sort
+        await self.sut.changeSortOption(.updated)
+        XCTAssertEqual(self.sut.currentSortOption, .updated)
+
+        // WHEN - Search with different language
+        await self.sut.searchRepositories(language: "Rust")
+
+        // THEN
+        XCTAssertEqual(self.mockRepository.lastSearchSortBy, "updated", "Sort should persist across searches")
+    }
+
     // MARK: - Helper Methods
 
     private func createMockRepositories() -> [Repository] {

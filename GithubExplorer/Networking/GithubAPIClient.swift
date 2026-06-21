@@ -45,7 +45,8 @@ actor GithubAPIClient: GithubAPIClientProtocol {
             throw NetworkError.invalidURL
         }
 
-        let response: SearchResponse = try await performRequest(url: url)
+        let responseDTO: SearchResponseDTO = try await performRequest(url: url)
+        let response = SearchResponseMapper.toDomain(responseDTO)
         Logger.info("Fetched \(response.items.count) public repositories with sortBy=\(sortBy)", log: Logger.network)
         return response.items
     }
@@ -69,7 +70,8 @@ actor GithubAPIClient: GithubAPIClientProtocol {
             throw NetworkError.invalidURL
         }
 
-        let response: SearchResponse = try await performRequest(url: url)
+        let responseDTO: SearchResponseDTO = try await performRequest(url: url)
+        let response = SearchResponseMapper.toDomain(responseDTO)
         Logger.info("Search returned \(response.items.count) repositories for language='\(language)' page=\(page) sortBy=\(sortBy)", log: Logger.network)
         return response.items
     }
@@ -102,8 +104,8 @@ actor GithubAPIClient: GithubAPIClientProtocol {
             // This is not an error - it's a valid response indicating no matches
             if httpResponse.statusCode == 422 {
                 Logger.info("Search validation failed (HTTP 422), returning empty results", log: Logger.network)
-                // Return empty SearchResponse for search endpoints
-                if let emptyResponse = SearchResponse(totalCount: 0, incompleteResults: false, items: []) as? T {
+                // Return empty SearchResponseDTO for search endpoints
+                if let emptyResponse = SearchResponseDTO(totalCount: 0, incompleteResults: false, items: []) as? T {
                     return emptyResponse
                 }
                 // For other types, this is unexpected, so throw

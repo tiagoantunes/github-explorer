@@ -8,7 +8,8 @@
 
 import Foundation
 
-/// Represents a Github repository with its metadata
+/// Domain model representing a Github repository
+/// This is the internal representation used throughout the app
 struct Repository: Codable, Identifiable {
     let id: Int
     let name: String
@@ -21,16 +22,17 @@ struct Repository: Codable, Identifiable {
     let updatedAt: String
     let htmlUrl: String
 
+    // Codable conformance kept for caching (UserDefaults storage)
     enum CodingKeys: String, CodingKey {
         case id
         case name
         case description
         case owner
         case language
-        case fullName = "full_name"
-        case stargazersCount = "stargazers_count"
-        case forksCount = "forks_count"
-        case updatedAt = "updated_at"
-        case htmlUrl = "html_url"
+        case fullName
+        case stargazersCount
+        case forksCount
+        case updatedAt
+        case htmlUrl
     }
 }

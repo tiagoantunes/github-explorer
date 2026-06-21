@@ -8,15 +8,17 @@
 
 import Foundation
 
-/// Represents a Github repository owner (user or organization)
+/// Domain model representing a Github repository owner (user or organization)
+/// This is the internal representation used throughout the app
 struct Owner: Codable, Identifiable {
     let id: Int
     let login: String
     let avatarUrl: String
 
+    // Codable conformance kept for caching (UserDefaults storage)
     enum CodingKeys: String, CodingKey {
         case id
         case login
-        case avatarUrl = "avatar_url"
+        case avatarUrl
     }
 }

@@ -12,23 +12,23 @@ import XCTest
 final class RepositoryTests: XCTestCase {
 
     func testRepository_DecodingFromJSON_Success() throws {
-        // GIVEN
+        // GIVEN - Domain models use camelCase (for cache storage)
         let json = """
         {
             "id": 123,
             "name": "test-repo",
-            "full_name": "owner/test-repo",
+            "fullName": "owner/test-repo",
             "description": "A test repository",
             "owner": {
                 "id": 456,
                 "login": "testuser",
-                "avatar_url": "https://example.com/avatar.jpg"
+                "avatarUrl": "https://example.com/avatar.jpg"
             },
-            "stargazers_count": 100,
-            "forks_count": 25,
+            "stargazersCount": 100,
+            "forksCount": 25,
             "language": "Swift",
-            "updated_at": "2026-06-19T10:00:00Z",
-            "html_url": "https://github.com/owner/test-repo"
+            "updatedAt": "2026-06-19T10:00:00Z",
+            "htmlUrl": "https://github.com/owner/test-repo"
         }
         """
         let data = json.data(using: .utf8)!
@@ -52,23 +52,23 @@ final class RepositoryTests: XCTestCase {
     }
 
     func testRepository_DecodingWithNullableFields() throws {
-        // GIVEN
+        // GIVEN - Domain models use camelCase (for cache storage)
         let json = """
         {
             "id": 123,
             "name": "test-repo",
-            "full_name": "owner/test-repo",
+            "fullName": "owner/test-repo",
             "description": null,
             "owner": {
                 "id": 456,
                 "login": "testuser",
-                "avatar_url": "https://example.com/avatar.jpg"
+                "avatarUrl": "https://example.com/avatar.jpg"
             },
-            "stargazers_count": 0,
-            "forks_count": 0,
+            "stargazersCount": 0,
+            "forksCount": 0,
             "language": null,
-            "updated_at": "2026-06-19T10:00:00Z",
-            "html_url": "https://github.com/owner/test-repo"
+            "updatedAt": "2026-06-19T10:00:00Z",
+            "htmlUrl": "https://github.com/owner/test-repo"
         }
         """
         let data = json.data(using: .utf8)!

@@ -8,15 +8,10 @@
 
 import Foundation
 
-/// Represents the response from Github's repository search API
-struct SearchResponse: Codable {
+/// Domain model for search results
+/// Mapped from SearchResponseDTO after API call
+struct SearchResponse {
     let totalCount: Int
     let incompleteResults: Bool
     let items: [Repository]
-
-    enum CodingKeys: String, CodingKey {
-        case totalCount = "total_count"
-        case incompleteResults = "incomplete_results"
-        case items
-    }
 }

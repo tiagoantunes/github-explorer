@@ -111,8 +111,8 @@ final class RepositoryCell: UICollectionViewCell {
             self.avatarImageView.widthAnchor.constraint(equalToConstant: 40),
             self.avatarImageView.heightAnchor.constraint(equalToConstant: 40),
 
-            // Name label
-            self.nameLabel.topAnchor.constraint(equalTo: self.avatarImageView.topAnchor),
+            // Name label - centered vertically with avatar
+            self.nameLabel.centerYAnchor.constraint(equalTo: self.avatarImageView.centerYAnchor),
             self.nameLabel.leadingAnchor.constraint(equalTo: self.avatarImageView.trailingAnchor, constant: 8),
             self.nameLabel.trailingAnchor.constraint(equalTo: self.containerView.trailingAnchor, constant: -12),
 

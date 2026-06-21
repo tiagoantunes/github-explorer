@@ -154,7 +154,8 @@ struct RepositoryDetailView: View {
 
                 Spacer()
             }
-            .padding()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
         }
     }
 

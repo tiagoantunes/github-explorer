@@ -18,9 +18,9 @@ final class RepositoryTransitionAnimator: NSObject, UIViewControllerAnimatedTran
         static let cellAvatarCornerRadius: CGFloat = 20
         static let detailAvatarSize: CGFloat = 80
         static let detailAvatarCornerRadius: CGFloat = 40
-        static let horizontalPadding: CGFloat = 16
+        static let horizontalPadding: CGFloat = 20
         static let vStackPadding: CGFloat = 16
-        static let swiftUISpacing: CGFloat = 16
+        static let swiftUISpacing: CGFloat = 0
         static let inlineNavBarHeight: CGFloat = 44
     }
 
@@ -80,7 +80,7 @@ final class RepositoryTransitionAnimator: NSObject, UIViewControllerAnimatedTran
             let imageView = UIImageView(image: image)
             imageView.contentMode = .scaleAspectFill
             imageView.clipsToBounds = true
-            imageView.layer.cornerRadius = 20
+            imageView.layer.cornerRadius = Constants.cellAvatarCornerRadius
             imageView.frame = cell.avatarFrame
             containerView.addSubview(imageView)
             animatedImageView = imageView
@@ -101,29 +101,22 @@ final class RepositoryTransitionAnimator: NSObject, UIViewControllerAnimatedTran
 
                 // Animate the image to detail screen position
                 if let imageView = animatedImageView {
-                    let detailImageSize: CGFloat = 80
-                    let detailImageX: CGFloat = 16
+                    let safeAreaInsets = toViewController.view.safeAreaInsets
+                    let detailImageX: CGFloat = safeAreaInsets.left + Constants.horizontalPadding
 
-                    // Calculate using the FINAL navigation bar height (inline mode)
-                    // During transition, nav bar animates from large to inline
-                    // We need to position based on where it will END UP, not where it is now
-                    let statusBarHeight = toViewController.view.window?.windowScene?.statusBarManager?.statusBarFrame.height ?? 0
-                    let inlineNavBarHeight: CGFloat = 44 // Standard inline nav bar height
-                    let finalNavBarBottom = statusBarHeight + inlineNavBarHeight
-                    let vStackPadding: CGFloat = 16
-                    // Account for SwiftUI ScrollView internal spacing
-                    let swiftUISpacing: CGFloat = 16
-                    let detailImageY = finalNavBarBottom + vStackPadding + swiftUISpacing
+                    // Calculate Y position using safe area top (which includes status bar + nav bar)
+                    // safeAreaInsets.top already accounts for status bar + inline navigation bar
+                    let detailImageY = safeAreaInsets.top + Constants.vStackPadding + Constants.swiftUISpacing
 
                     imageView.frame = CGRect(
                         x: detailImageX,
                         y: detailImageY,
-                        width: detailImageSize,
-                        height: detailImageSize
+                        width: Constants.detailAvatarSize,
+                        height: Constants.detailAvatarSize
                     )
 
                     // Change to circle shape to match detail screen
-                    imageView.layer.cornerRadius = 40
+                    imageView.layer.cornerRadius = Constants.detailAvatarCornerRadius
                 }
             },
             completion: { finished in
@@ -164,18 +157,16 @@ final class RepositoryTransitionAnimator: NSObject, UIViewControllerAnimatedTran
            let image = cell.avatarImage {
 
             // Calculate current position of avatar in detail screen
-            let statusBarHeight = fromViewController.view.window?.windowScene?.statusBarManager?.statusBarFrame.height ?? 0
-            let inlineNavBarHeight: CGFloat = 44
-            let finalNavBarBottom = statusBarHeight + inlineNavBarHeight
-            let vStackPadding: CGFloat = 16
-            let swiftUISpacing: CGFloat = 16
-            let startY = finalNavBarBottom + vStackPadding + swiftUISpacing
+            let safeAreaInsets = fromViewController.view.safeAreaInsets
+            // safeAreaInsets.top already accounts for status bar + inline navigation bar
+            let startY = safeAreaInsets.top + Constants.vStackPadding + Constants.swiftUISpacing
+            let startX = safeAreaInsets.left + Constants.horizontalPadding
 
             let imageView = UIImageView(image: image)
             imageView.contentMode = .scaleAspectFill
             imageView.clipsToBounds = true
-            imageView.layer.cornerRadius = 40 // Start as circle
-            imageView.frame = CGRect(x: 16, y: startY, width: 80, height: 80)
+            imageView.layer.cornerRadius = Constants.detailAvatarCornerRadius // Start as circle
+            imageView.frame = CGRect(x: startX, y: startY, width: Constants.detailAvatarSize, height: Constants.detailAvatarSize)
             containerView.addSubview(imageView)
             animatedImageView = imageView
 
@@ -196,7 +187,7 @@ final class RepositoryTransitionAnimator: NSObject, UIViewControllerAnimatedTran
                 // Animate image back to cell position
                 if let imageView = animatedImageView, let cell = self.selectedCell {
                     imageView.frame = cell.avatarFrame
-                    imageView.layer.cornerRadius = 20 // Back to rounded square
+                    imageView.layer.cornerRadius = Constants.cellAvatarCornerRadius // Back to rounded square
                 }
             },
             completion: { finished in

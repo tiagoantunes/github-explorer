@@ -44,9 +44,10 @@ final class DependencyContainer {
 
     /// Creates a RepositoryDetailViewModel with the given repository data
     /// - Parameter repository: The repository to display details for
-    /// - Returns: ViewModel for repository detail screen
+    /// - Returns: ViewModel for repository detail screen with avatar visibility state
     func makeRepositoryDetailViewModel(repository: Repository) -> RepositoryDetailViewModel {
-        return RepositoryDetailViewModel(repository: repository)
+        let avatarVisibility = AvatarVisibility()
+        return RepositoryDetailViewModel(repository: repository, avatarVisibility: avatarVisibility)
     }
 
     // MARK: - Testing Support

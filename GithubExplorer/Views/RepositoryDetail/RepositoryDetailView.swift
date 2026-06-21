@@ -11,7 +11,6 @@ import SwiftUI
 /// SwiftUI view displaying detailed information about a repository
 struct RepositoryDetailView: View {
     @State var viewModel: RepositoryDetailViewModel
-    var avatarVisibility: AvatarVisibility
 
     var body: some View {
         Group {
@@ -58,7 +57,7 @@ struct RepositoryDetailView: View {
                             EmptyView()
                         }
                     }
-                    .opacity(avatarVisibility.isVisible ? 1 : 0)
+                    .opacity(self.viewModel.avatarVisibility.isVisible ? 1 : 0)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(content.repository.owner.login)
@@ -252,8 +251,7 @@ struct DetailRowView: View {
                     updatedAt: "2026-06-20T12:00:00Z",
                     htmlUrl: "https://github.com/apple/swift"
                 )
-            ),
-            avatarVisibility: AvatarVisibility()
+            )
         )
     }
 }

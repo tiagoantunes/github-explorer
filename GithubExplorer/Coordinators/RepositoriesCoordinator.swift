@@ -9,12 +9,6 @@
 import UIKit
 import SwiftUI
 
-/// Observable object to control avatar visibility during transitions
-@Observable
-final class AvatarVisibility {
-    var isVisible = true
-}
-
 /// Coordinator for the repositories list and detail screens
 final class RepositoriesCoordinator: NSObject {
     private let navigationController: UINavigationController
@@ -37,13 +31,14 @@ final class RepositoriesCoordinator: NSObject {
     }
 
     private var currentRepository: Repository?
-    private var avatarVisibility = AvatarVisibility()
+    private var currentDetailViewModel: RepositoryDetailViewModel?
 
     func showDetail(for repository: Repository, fromCell cell: RepositoryCell?) {
         self.selectedCell = cell
         self.currentRepository = repository
         let viewModel = self.dependencyContainer.makeRepositoryDetailViewModel(repository: repository)
-        let detailView = RepositoryDetailView(viewModel: viewModel, avatarVisibility: self.avatarVisibility)
+        self.currentDetailViewModel = viewModel
+        let detailView = RepositoryDetailView(viewModel: viewModel)
         let hostingController = UIHostingController(rootView: detailView)
 
         // Force inline navigation bar mode to prevent content jump after transition
@@ -73,7 +68,8 @@ extension RepositoriesCoordinator: UINavigationControllerDelegate {
         // Use custom transition when pushing to detail or popping back
         switch operation {
         case .push:
-            let animator = RepositoryTransitionAnimator(isPresenting: true, selectedCell: self.selectedCell, avatarVisibility: self.avatarVisibility)
+            let avatarVisibility = self.currentDetailViewModel?.avatarVisibility
+            let animator = RepositoryTransitionAnimator(isPresenting: true, selectedCell: self.selectedCell, avatarVisibility: avatarVisibility)
             self.selectedCell = nil // Clear after use
             return animator
         case .pop:
@@ -88,7 +84,9 @@ extension RepositoriesCoordinator: UINavigationControllerDelegate {
                 }
             }
             self.currentRepository = nil
-            return RepositoryTransitionAnimator(isPresenting: false, selectedCell: targetCell, avatarVisibility: self.avatarVisibility)
+            let avatarVisibility = self.currentDetailViewModel?.avatarVisibility
+            self.currentDetailViewModel = nil
+            return RepositoryTransitionAnimator(isPresenting: false, selectedCell: targetCell, avatarVisibility: avatarVisibility)
         default:
             return nil
         }

@@ -48,10 +48,17 @@ protocol DetailViewStateProvider {
 
 // MARK: - ViewModel
 
+/// Observable object to control avatar visibility during transitions
+@Observable
+final class AvatarVisibility {
+    var isVisible = true
+}
+
 /// ViewModel for the repository detail screen
 @Observable
 final class RepositoryDetailViewModel: DetailViewStateProvider {
     let repository: Repository
+    let avatarVisibility: AvatarVisibility
 
     var viewState: DetailViewState {
         return .content(DetailViewState.DetailContent(
@@ -71,8 +78,9 @@ final class RepositoryDetailViewModel: DetailViewStateProvider {
         ))
     }
 
-    init(repository: Repository) {
+    init(repository: Repository, avatarVisibility: AvatarVisibility = AvatarVisibility()) {
         self.repository = repository
+        self.avatarVisibility = avatarVisibility
     }
 
     // MARK: - Helpers

@@ -14,15 +14,15 @@ protocol RepositoriesViewControllerDelegate: AnyObject {
 }
 
 /// Main view controller displaying the list of repositories using UICollectionView with compositional layout
-final class RepositoriesViewController: UIViewController {
+final class RepositoriesViewController: UIViewController, RepositoriesViewControllerProtocol {
 
     // MARK: - Properties
 
-    private let viewModel: RepositoriesViewModel
+    let viewModel: RepositoriesViewModel // internal for extensions
     weak var delegate: RepositoriesViewControllerDelegate?
 
-    private lazy var collectionView: UICollectionView = {
-        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: self.createLayout())
+    lazy var collectionView: UICollectionView = { // internal for extensions
+        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: RepositoriesCollectionViewLayout.createTwoColumnLayout())
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.backgroundColor = .systemBackground
         collectionView.delegate = self
@@ -59,122 +59,26 @@ final class RepositoriesViewController: UIViewController {
         return indicator
     }()
 
-    // Empty state components
-    private let emptyImageView = UIImageView()
-    private let emptyTitleLabel = UILabel()
-    private let emptyMessageLabel = UILabel()
-
-    private lazy var emptyStateView: UIView = {
-        let view = UIView()
+    // State views
+    private lazy var emptyStateView: EmptyStateView = {
+        let view = EmptyStateView()
         view.translatesAutoresizingMaskIntoConstraints = false
-        view.backgroundColor = .systemBackground
-
-        let stackView = UIStackView()
-        stackView.translatesAutoresizingMaskIntoConstraints = false
-        stackView.axis = .vertical
-        stackView.spacing = 12
-        stackView.alignment = .center
-
-        emptyImageView.tintColor = .systemGray3
-        emptyImageView.contentMode = .scaleAspectFit
-        emptyImageView.translatesAutoresizingMaskIntoConstraints = false
-
-        emptyTitleLabel.font = .preferredFont(forTextStyle: .title2)
-        emptyTitleLabel.textColor = .label
-        emptyTitleLabel.textAlignment = .center
-
-        emptyMessageLabel.font = .preferredFont(forTextStyle: .subheadline)
-        emptyMessageLabel.textColor = .secondaryLabel
-        emptyMessageLabel.textAlignment = .center
-        emptyMessageLabel.numberOfLines = 0
-
-        stackView.addArrangedSubview(emptyImageView)
-        stackView.addArrangedSubview(emptyTitleLabel)
-        stackView.addArrangedSubview(emptyMessageLabel)
-
-        view.addSubview(stackView)
-
-        NSLayoutConstraint.activate([
-            emptyImageView.widthAnchor.constraint(equalToConstant: 80),
-            emptyImageView.heightAnchor.constraint(equalToConstant: 80),
-
-            emptyMessageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
-
-            stackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            stackView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 20),
-            stackView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -20)
-        ])
-
         view.isHidden = true
         return view
     }()
 
-    // Error state components
-    private let errorImageView = UIImageView()
-    private let errorTitleLabel = UILabel()
-    private let errorMessageLabel = UILabel()
-    private let errorRetryButton = UIButton(type: .system)
-
-    private lazy var errorStateView: UIView = {
-        let view = UIView()
+    private lazy var errorStateView: ErrorStateView = {
+        let view = ErrorStateView()
         view.translatesAutoresizingMaskIntoConstraints = false
-        view.backgroundColor = .systemBackground
-
-        let stackView = UIStackView()
-        stackView.translatesAutoresizingMaskIntoConstraints = false
-        stackView.axis = .vertical
-        stackView.spacing = 16
-        stackView.alignment = .center
-
-        errorImageView.tintColor = .systemOrange
-        errorImageView.contentMode = .scaleAspectFit
-        errorImageView.translatesAutoresizingMaskIntoConstraints = false
-
-        errorTitleLabel.font = .preferredFont(forTextStyle: .title2)
-        errorTitleLabel.textColor = .label
-        errorTitleLabel.textAlignment = .center
-
-        errorMessageLabel.font = .preferredFont(forTextStyle: .subheadline)
-        errorMessageLabel.textColor = .secondaryLabel
-        errorMessageLabel.textAlignment = .center
-        errorMessageLabel.numberOfLines = 0
-
-        var buttonConfig = UIButton.Configuration.filled()
-        buttonConfig.title = "Try Again"
-        buttonConfig.baseBackgroundColor = .systemBlue
-        buttonConfig.baseForegroundColor = .white
-        buttonConfig.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 24, bottom: 12, trailing: 24)
-        buttonConfig.cornerStyle = .medium
-        errorRetryButton.configuration = buttonConfig
-        errorRetryButton.addTarget(self, action: #selector(handleRetry), for: .touchUpInside)
-
-        stackView.addArrangedSubview(errorImageView)
-        stackView.addArrangedSubview(errorTitleLabel)
-        stackView.addArrangedSubview(errorMessageLabel)
-        stackView.setCustomSpacing(24, after: errorMessageLabel)
-        stackView.addArrangedSubview(errorRetryButton)
-
-        view.addSubview(stackView)
-
-        NSLayoutConstraint.activate([
-            errorImageView.widthAnchor.constraint(equalToConstant: 80),
-            errorImageView.heightAnchor.constraint(equalToConstant: 80),
-
-            errorMessageLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
-
-            stackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            stackView.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 20),
-            stackView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -20)
-        ])
-
         view.isHidden = true
+        view.onRetry = { [weak self] in
+            self?.handleRetry()
+        }
         return view
     }()
 
-    private var searchWorkItem: DispatchWorkItem?
-    private var isManuallyRefreshing = false
+    var searchWorkItem: DispatchWorkItem? // internal for extensions
+    var isManuallyRefreshing = false // internal for extensions
 
     // MARK: - Initialization
 
@@ -261,7 +165,7 @@ final class RepositoriesViewController: UIViewController {
         // We'll trigger the actual refresh in scrollViewDidEndDragging
     }
 
-    private func performActualRefresh() {
+    func performActualRefresh() { // internal for extensions
         guard !self.isManuallyRefreshing else { return }
         self.isManuallyRefreshing = true
 
@@ -286,38 +190,6 @@ final class RepositoriesViewController: UIViewController {
         }
     }
 
-    private func createLayout() -> UICollectionViewLayout {
-        let itemSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(0.5),
-            heightDimension: .estimated(200)
-        )
-        let item = NSCollectionLayoutItem(layoutSize: itemSize)
-
-        let groupSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1.0),
-            heightDimension: .estimated(200)
-        )
-        let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitems: [item, item])
-        group.interItemSpacing = .fixed(8)
-
-        let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 8
-        section.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)
-
-        // Add footer for loading/error states during pagination
-        let footerSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1.0),
-            heightDimension: .estimated(80)
-        )
-        let footer = NSCollectionLayoutBoundarySupplementaryItem(
-            layoutSize: footerSize,
-            elementKind: UICollectionView.elementKindSectionFooter,
-            alignment: .bottom
-        )
-        section.boundarySupplementaryItems = [footer]
-
-        return UICollectionViewCompositionalLayout(section: section)
-    }
 
     private func observeViewModel() {
         // Using withObservationTracking for @Observable
@@ -335,7 +207,7 @@ final class RepositoriesViewController: UIViewController {
 
     // MARK: - UI Updates
 
-    private func updateUI() {
+    func updateUI() { // internal for extensions
         switch self.viewModel.viewState {
         case .loading:
             self.showLoadingState()
@@ -377,9 +249,7 @@ final class RepositoriesViewController: UIViewController {
         self.emptyStateView.isHidden = false
         self.errorStateView.isHidden = true
 
-        self.emptyImageView.image = UIImage(systemName: state.iconName)
-        self.emptyTitleLabel.text = state.title
-        self.emptyMessageLabel.text = state.message
+        self.emptyStateView.configure(title: state.title, message: state.message, iconName: state.iconName)
     }
 
     private func showErrorState(_ state: ViewState<[Repository]>.ErrorState) {
@@ -388,10 +258,7 @@ final class RepositoriesViewController: UIViewController {
         self.emptyStateView.isHidden = true
         self.errorStateView.isHidden = false
 
-        self.errorImageView.image = UIImage(systemName: state.iconName)
-        self.errorTitleLabel.text = state.title
-        self.errorMessageLabel.text = state.message
-        self.errorRetryButton.isHidden = !state.canRetry
+        self.errorStateView.configure(title: state.title, message: state.message, iconName: state.iconName)
     }
 
     private func showErrorAlert(_ message: String) {
@@ -421,7 +288,7 @@ final class RepositoriesViewController: UIViewController {
         }
     }
 
-    private func handleLoadMoreRetry() {
+    func handleLoadMoreRetry() { // internal for extensions
         Logger.info("User tapped retry on pagination footer", log: Logger.ui)
 
         Task {
@@ -506,125 +373,7 @@ final class RepositoriesViewController: UIViewController {
     }
 }
 
-// MARK: - UICollectionViewDataSource
-
-extension RepositoriesViewController: UICollectionViewDataSource {
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return self.viewModel.repositories.count
-    }
-
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        guard let cell = collectionView.dequeueReusableCell(
-            withReuseIdentifier: RepositoryCell.reuseIdentifier,
-            for: indexPath
-        ) as? RepositoryCell else {
-            return UICollectionViewCell()
-        }
-
-        let repository = self.viewModel.repositories[indexPath.item]
-        cell.configure(with: repository)
-
-        return cell
-    }
-
-    func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
-        guard kind == UICollectionView.elementKindSectionFooter else {
-            return UICollectionReusableView()
-        }
-
-        guard let footer = collectionView.dequeueReusableSupplementaryView(
-            ofKind: kind,
-            withReuseIdentifier: LoadingFooterView.reuseIdentifier,
-            for: indexPath
-        ) as? LoadingFooterView else {
-            return UICollectionReusableView()
-        }
-
-        // Configure footer based on ViewModel state only (proper encapsulation)
-        if self.viewModel.showPaginationFooter {
-            footer.configure(isLoading: self.viewModel.isLoadingMore, error: self.viewModel.paginationError)
-            footer.onRetry = { [weak self] in
-                self?.handleLoadMoreRetry()
-            }
-        } else {
-            footer.configure(isLoading: false, error: nil)
-        }
-
-        return footer
-    }
-}
-
-// MARK: - UICollectionViewDelegate
-
-extension RepositoriesViewController: UICollectionViewDelegate {
-    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        let repository = self.viewModel.repositories[indexPath.item]
-        Logger.info("User selected repository: \(repository.fullName)", log: Logger.ui)
-        let cell = collectionView.cellForItem(at: indexPath) as? RepositoryCell
-        self.delegate?.repositoriesViewController(self, didSelectRepository: repository, fromCell: cell)
-    }
-
-    // MARK: - Pull-to-refresh handling
-
-    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
-        guard let refreshControl = self.collectionView.refreshControl else { return }
-
-        // Check if refresh control is refreshing (user pulled past threshold)
-        if refreshControl.isRefreshing && !self.isManuallyRefreshing {
-            // Now that finger is released, perform the actual refresh
-            self.performActualRefresh()
-        }
-    }
-
-    // MARK: - Pagination handling
-
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        // Calculate if we're near the bottom
-        let offsetY = scrollView.contentOffset.y
-        let contentHeight = scrollView.contentSize.height
-        let scrollViewHeight = scrollView.frame.size.height
-
-        // Trigger load more when user is 200 points from bottom
-        let threshold: CGFloat = 200
-        if offsetY > contentHeight - scrollViewHeight - threshold {
-            // Check if we should load more (ViewModel decides based on all state)
-            if self.viewModel.shouldLoadMore {
-                Logger.debug("Pagination threshold reached, triggering load more", log: Logger.ui)
-                Task {
-                    await self.viewModel.loadMoreRepositories()
-                    await MainActor.run {
-                        self.updateUI()
-                        self.collectionView.reloadData() // Refresh footer state
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - UISearchResultsUpdating
-
-extension RepositoriesViewController: UISearchResultsUpdating {
-    func updateSearchResults(for searchController: UISearchController) {
-        // Cancel previous search
-        self.searchWorkItem?.cancel()
-
-        guard let searchText = searchController.searchBar.text else { return }
-
-        Logger.debug("Search text changed: '\(searchText)' (debouncing 500ms)", log: Logger.ui)
-
-        // Debounce search by 500ms
-        let workItem = DispatchWorkItem { [weak self] in
-            Logger.debug("Executing debounced search for: '\(searchText)'", log: Logger.ui)
-            Task {
-                await self?.viewModel.searchRepositories(language: searchText)
-                await MainActor.run {
-                    self?.updateUI()
-                }
-            }
-        }
-
-        self.searchWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: workItem)
-    }
-}
+// Protocol conformances are in separate files:
+// - RepositoriesViewController+DataSource.swift
+// - RepositoriesViewController+Delegate.swift
+// - RepositoriesViewController+Search.swift

@@ -11,10 +11,12 @@ import UIKit
 /// Main app coordinator that manages the app's navigation flow
 final class AppCoordinator {
     private let window: UIWindow
+    private let dependencyContainer: DependencyContainer
     private var repositoriesCoordinator: RepositoriesCoordinator?
 
-    init(window: UIWindow) {
+    init(window: UIWindow, dependencyContainer: DependencyContainer = DependencyContainer()) {
         self.window = window
+        self.dependencyContainer = dependencyContainer
     }
 
     func start() {
@@ -22,7 +24,8 @@ final class AppCoordinator {
         navigationController.navigationBar.prefersLargeTitles = true
 
         let repositoriesCoordinator = RepositoriesCoordinator(
-            navigationController: navigationController
+            navigationController: navigationController,
+            dependencyContainer: self.dependencyContainer
         )
         self.repositoriesCoordinator = repositoriesCoordinator
 

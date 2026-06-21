@@ -18,18 +18,18 @@ final class AvatarVisibility {
 /// Coordinator for the repositories list and detail screens
 final class RepositoriesCoordinator: NSObject {
     private let navigationController: UINavigationController
+    private let dependencyContainer: DependencyContainer
     private var selectedCell: RepositoryCell?
 
-    init(navigationController: UINavigationController) {
+    init(navigationController: UINavigationController, dependencyContainer: DependencyContainer) {
         self.navigationController = navigationController
+        self.dependencyContainer = dependencyContainer
         super.init()
         self.navigationController.delegate = self
     }
 
     func start() {
-        let apiClient = GithubAPIClient()
-        let repository = RepositoryRepository(apiClient: apiClient)
-        let viewModel = RepositoriesViewModel(repository: repository)
+        let viewModel = self.dependencyContainer.makeRepositoriesViewModel()
         let viewController = RepositoriesViewController(viewModel: viewModel)
         viewController.delegate = self
 
@@ -42,7 +42,7 @@ final class RepositoriesCoordinator: NSObject {
     func showDetail(for repository: Repository, fromCell cell: RepositoryCell?) {
         self.selectedCell = cell
         self.currentRepository = repository
-        let viewModel = RepositoryDetailViewModel(repository: repository)
+        let viewModel = self.dependencyContainer.makeRepositoryDetailViewModel(repository: repository)
         let detailView = RepositoryDetailView(viewModel: viewModel, avatarVisibility: self.avatarVisibility)
         let hostingController = UIHostingController(rootView: detailView)
 

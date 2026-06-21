@@ -5,13 +5,14 @@ An iOS app for browsing public Github repositories, built as a technical demonst
 ## Features
 
 - **Browse Repositories**: View popular Github repositories in a two-column grid layout
-- **Search by Language**: Filter repositories by programming language (Swift, Rust, etc.)
+- **Search by Language**: Filter repositories by programming language (Swift, Rust, Python, etc.)
+- **Sort Options**: Sort repositories by stars, forks, or last updated date
 - **Repository Details**: View detailed information including stars, forks, language, and last update
 - **Pull-to-Refresh**: Refresh repository data with native iOS pull-to-refresh gesture
 - **Offline Mode**: Browse cached repositories when offline (1-hour cache)
-- **Smooth Transitions**: Custom animations when navigating between screens
+- **Shared Element Transitions**: Smooth avatar animation when navigating between screens
 - **Error Handling**: Comprehensive error states with retry functionality
-- **Loading States**: Visual feedback during data loading
+- **Loading States**: Visual feedback during data loading and pagination
 
 ## Requirements
 
@@ -65,7 +66,8 @@ An iOS app for browsing public Github repositories, built as a technical demonst
 **UI Layer**
 - **List Screen** (UIKit): UICollectionView with compositional layout (2-column grid)
 - **Detail Screen** (SwiftUI): Clean, declarative UI with AsyncImage
-- **Custom Transitions**: Smooth fade animation between screens
+- **Custom Transitions**: Shared element animation with avatar morphing between screens
+- **Adaptive Layout**: Safe area support for notch/Dynamic Island in all orientations
 
 ### State Management
 - **@Observable Macro** (iOS 17+): Modern Swift observation framework
@@ -132,21 +134,31 @@ An iOS app for browsing public Github repositories, built as a technical demonst
 **Current**: UserDefaults (suitable for small datasets)
 **Alternative**: CoreData for larger datasets or complex queries
 
-### Transition Animation
-**Current**: Simple fade transition
-**Alternative**: Shared element transition (would require hero animation framework or complex custom implementation)
+### Pagination Strategy
+**Current**: Load more on scroll with loading footer
+**Alternative**: Infinite scroll or "Load More" button for more explicit control
 
 ## Testing
 
-The app includes **45 comprehensive unit tests** covering:
+The app includes **53 comprehensive tests** covering both unit and UI testing:
 
+### Unit Tests (28 tests)
 - **API Client**: Network requests, error handling, response parsing
 - **Repository Layer**: Fetch operations, search functionality, error propagation
 - **Cache Layer**: Save, load, expiry, and clear operations
 - **ViewModels**: State management, data transformation, error handling
 - **Models**: JSON encoding/decoding, nullable field handling
 
-Run tests:
+### UI Tests (25 tests)
+- **App Launch**: Initial load, navigation structure
+- **Sort Functionality**: Changing sort options (stars, forks, last updated)
+- **Search**: Language filtering, search bar interaction
+- **Repository List**: Cell display, navigation, scrolling, pagination
+- **Pull-to-Refresh**: Gesture interaction and data reload
+- **Repository Detail**: Detail view display, navigation back
+- **Performance**: App launch metrics
+
+Run all tests:
 ```bash
 xcodebuild test -project GithubExplorer.xcodeproj -scheme GithubExplorer -destination 'platform=iOS Simulator,name=iPhone 15'
 ```
@@ -182,6 +194,7 @@ GithubExplorer/
 │   ├── Repositories/
 │   │   ├── RepositoriesViewController.swift
 │   │   ├── RepositoryCell.swift
+│   │   ├── LoadingFooterView.swift
 │   │   └── RepositoryTransitionAnimator.swift
 │   └── RepositoryDetail/
 │       └── RepositoryDetailView.swift
@@ -193,7 +206,11 @@ GithubExplorerTests/
 ├── Repositories/
 ├── Cache/
 ├── ViewModels/
-└── Models/
+├── Models/
+└── Mocks/
+
+GithubExplorerUITests/
+└── GithubExplorerUITests.swift
 ```
 
 ## Future Improvements
@@ -202,9 +219,9 @@ GithubExplorerTests/
 - **Favorites**: Bookmark repositories with local persistence
 - **Advanced Search**: Full-text search with filters (stars, forks, topics)
 - **Dark Mode**: Enhanced theme support with custom colors
-- **Pagination**: Load more repositories as user scrolls
 - **Share**: Share repository links via system share sheet
 - **Deep Linking**: Open specific repositories via URL scheme
+- **Rotation Transition**: Handle orientation changes during navigation transitions
 
 ## Development Process
 

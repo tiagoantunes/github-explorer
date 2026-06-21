@@ -10,7 +10,7 @@ import Foundation
 
 /// Protocol for repository data operations
 protocol RepositoryRepositoryProtocol {
-    func fetchRepositories(sortBy: SortOption) async throws -> [Repository]
+    func fetchRepositories(sortBy: SortOption, forceRefresh: Bool) async throws -> [Repository]
     func searchRepositories(language: String, page: Int, sortBy: SortOption) async throws -> [Repository]
 }
 
@@ -25,18 +25,20 @@ final class RepositoryRepository: RepositoryRepositoryProtocol {
     }
 
     /// Fetches public repositories from Github API with caching
-    /// - Parameter sortBy: Sort option for repositories
+    /// - Parameters:
+    ///   - sortBy: Sort option for repositories
+    ///   - forceRefresh: If true, bypasses cache and fetches fresh data from network
     /// - Returns: Array of repositories
-    func fetchRepositories(sortBy: SortOption = .stars) async throws -> [Repository] {
-        Logger.debug("Attempting to fetch repositories with cache fallback, sortBy=\(sortBy.apiValue)", log: Logger.cache)
+    func fetchRepositories(sortBy: SortOption = .stars, forceRefresh: Bool = false) async throws -> [Repository] {
+        Logger.debug("Attempting to fetch repositories with cache fallback, sortBy=\(sortBy.apiValue), forceRefresh=\(forceRefresh)", log: Logger.cache)
 
-        // Try to load from cache first if valid
-        if let cachedRepositories = try? self.cache.load(sortBy: sortBy), !cachedRepositories.isEmpty {
+        // Try to load from cache first if valid (unless force refresh requested)
+        if !forceRefresh, let cachedRepositories = try? self.cache.load(sortBy: sortBy), !cachedRepositories.isEmpty {
             Logger.info("Loaded \(cachedRepositories.count) repositories from cache (sortBy=\(sortBy.apiValue))", log: Logger.cache)
             return cachedRepositories
         }
 
-        Logger.debug("Cache miss or empty, fetching from network", log: Logger.cache)
+        Logger.debug("Cache \(forceRefresh ? "bypassed" : "miss or empty"), fetching from network", log: Logger.cache)
 
         // Fetch from network
         do {

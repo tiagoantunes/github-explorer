@@ -99,9 +99,10 @@ final class RepositoriesViewModel: ViewStateProvider {
     }
 
     /// Loads popular repositories from Github with caching
+    /// - Parameter forceRefresh: If true, bypasses cache and fetches fresh data
     @MainActor
-    func loadRepositories() async {
-        Logger.info("Loading popular repositories (with cache support), sortBy=\(self.currentSortOption.apiValue)", log: Logger.viewModel)
+    func loadRepositories(forceRefresh: Bool = false) async {
+        Logger.info("Loading popular repositories (with cache support), sortBy=\(self.currentSortOption.apiValue), forceRefresh=\(forceRefresh)", log: Logger.viewModel)
         self.isLoading = true
         self.errorMessage = nil
         self.currentPage = 1
@@ -112,7 +113,7 @@ final class RepositoriesViewModel: ViewStateProvider {
 
         do {
             // Use fetchRepositories() which has cache support for all sort options
-            self.repositories = try await self.repository.fetchRepositories(sortBy: self.currentSortOption)
+            self.repositories = try await self.repository.fetchRepositories(sortBy: self.currentSortOption, forceRefresh: forceRefresh)
             self.canLoadMore = self.repositories.count >= 30
             Logger.info("Loaded \(self.repositories.count) popular repositories", log: Logger.viewModel)
         } catch let error as NetworkError {

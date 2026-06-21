@@ -177,8 +177,8 @@ final class RepositoriesViewController: UIViewController, RepositoriesViewContro
                 Logger.debug("Refreshing search results for '\(searchText)'", log: Logger.ui)
                 await self.viewModel.searchRepositories(language: searchText)
             } else {
-                Logger.debug("Refreshing popular repositories", log: Logger.ui)
-                await self.viewModel.loadRepositories()
+                Logger.debug("Refreshing popular repositories (force refresh, bypass cache)", log: Logger.ui)
+                await self.viewModel.loadRepositories(forceRefresh: true)
             }
 
             // End refreshing after async operation completes

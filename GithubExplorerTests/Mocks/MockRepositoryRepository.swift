@@ -19,9 +19,11 @@ final class MockRepositoryRepository: RepositoryRepositoryProtocol {
     var lastSearchLanguage: String?
     var lastSearchPage: Int?
     var lastSearchSortBy: String?
+    var lastForceRefresh: Bool?
 
-    func fetchRepositories(sortBy: SortOption) async throws -> [Repository] {
+    func fetchRepositories(sortBy: SortOption, forceRefresh: Bool) async throws -> [Repository] {
         self.fetchRepositoriesCalled = true
+        self.lastForceRefresh = forceRefresh
 
         guard let result = self.fetchRepositoriesResult else {
             fatalError("fetchRepositoriesResult not set")

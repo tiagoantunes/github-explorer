@@ -36,54 +36,20 @@ struct RepositoryDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 // Owner Section
-                HStack(spacing: 16) {
-                    AsyncImage(url: URL(string: content.repository.owner.avatarUrl)) { phase in
-                        switch phase {
-                        case .empty:
-                            ProgressView()
-                                .frame(width: 80, height: 80)
-                        case .success(let image):
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(width: 80, height: 80)
-                                .clipShape(Circle())
-                        case .failure:
-                            Image(systemName: "person.circle.fill")
-                                .resizable()
-                                .frame(width: 80, height: 80)
-                                .foregroundColor(.gray)
-                        @unknown default:
-                            EmptyView()
-                        }
-                    }
-                    .opacity(self.viewModel.avatarVisibility.isVisible ? 1 : 0)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(content.repository.owner.login)
-                            .font(.title2)
-                            .fontWeight(.semibold)
-
-                        Text(content.repository.fullName)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-
-                    Spacer()
-                }
+                OwnerHeaderView(
+                    owner: content.repository.owner,
+                    repositoryFullName: content.repository.fullName,
+                    avatarVisibility: self.viewModel.avatarVisibility
+                )
 
                 Divider()
 
                 // Description Section
                 if let description = content.repository.description, !description.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(content.descriptionTitle)
-                            .font(.headline)
-
-                        Text(description)
-                            .font(.body)
-                            .foregroundColor(.primary)
-                    }
+                    DescriptionSectionView(
+                        title: content.descriptionTitle,
+                        description: description
+                    )
 
                     Divider()
                 }
@@ -136,18 +102,23 @@ struct RepositoryDetailView: View {
 
                 // Link Section
                 if let url = URL(string: content.repository.htmlUrl) {
-                    Link(destination: url) {
-                        HStack {
-                            Image(systemName: "arrow.up.right.square.fill")
-                            Text(content.viewOnGithubTitle)
-                            Spacer()
-                            Image(systemName: "chevron.right")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(content.viewOnGithubTitle)
+                            .font(.headline)
+
+                        Link(destination: url) {
+                            HStack {
+                                Image(systemName: "arrow.up.right.square.fill")
+                                Text("Open in Browser")
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.body)
+                            .foregroundColor(.blue)
+                            .padding()
+                            .background(Color.blue.opacity(0.1))
+                            .cornerRadius(12)
                         }
-                        .font(.body)
-                        .foregroundColor(.blue)
-                        .padding()
-                        .background(Color.blue.opacity(0.1))
-                        .cornerRadius(12)
                     }
                 }
 

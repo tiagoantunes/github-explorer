@@ -14,12 +14,12 @@ enum SortOption: String, CaseIterable, Equatable {
     case forks
     case updated
 
-    /// Human-readable display name
+    /// Human-readable localized display name
     var displayName: String {
         switch self {
-        case .stars: return "Stars"
-        case .forks: return "Forks"
-        case .updated: return "Last Updated"
+        case .stars: return L10n.Repositories.Sort.stars
+        case .forks: return L10n.Repositories.Sort.forks
+        case .updated: return L10n.Repositories.Sort.updated
         }
     }
 

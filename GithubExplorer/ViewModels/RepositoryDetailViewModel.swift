@@ -67,14 +67,14 @@ final class RepositoryDetailViewModel: DetailViewStateProvider {
             formattedForks: self.formatNumber(self.repository.forksCount),
             formattedDate: self.formatDate(self.repository.updatedAt),
             languageDisplay: self.repository.language ?? "Unknown",
-            descriptionTitle: "Description",
-            statisticsTitle: "Statistics",
-            starsTitle: "Stars",
-            forksTitle: "Forks",
-            detailsTitle: "Details",
-            languageTitle: "Language",
-            lastUpdatedTitle: "Last Updated",
-            viewOnGithubTitle: "View on GitHub"
+            descriptionTitle: L10n.Detail.Description.title,
+            statisticsTitle: L10n.Detail.Statistics.title,
+            starsTitle: L10n.Detail.Statistics.stars,
+            forksTitle: L10n.Detail.Statistics.forks,
+            detailsTitle: L10n.Detail.Details.title,
+            languageTitle: L10n.Detail.Details.language,
+            lastUpdatedTitle: L10n.Detail.Details.lastUpdated,
+            viewOnGithubTitle: L10n.Detail.GitHub.title
         ))
     }
 

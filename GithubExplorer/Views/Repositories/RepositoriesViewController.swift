@@ -48,7 +48,7 @@ final class RepositoriesViewController: UIViewController, RepositoriesViewContro
         let searchController = UISearchController(searchResultsController: nil)
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
-        searchController.searchBar.placeholder = "Search by language (e.g., Swift, Rust)"
+        searchController.searchBar.placeholder = L10n.Repositories.searchPlaceholder
         return searchController
     }()
 
@@ -104,7 +104,7 @@ final class RepositoriesViewController: UIViewController, RepositoriesViewContro
     // MARK: - Setup
 
     private func setupUI() {
-        self.title = "Github Repositories"
+        self.title = L10n.Repositories.title
         self.view.backgroundColor = .systemBackground
 
         // Keep large title display mode
@@ -263,12 +263,12 @@ final class RepositoriesViewController: UIViewController, RepositoriesViewContro
 
     private func showErrorAlert(_ message: String) {
         let alert = UIAlertController(
-            title: "Error",
+            title: L10n.Common.error,
             message: message,
             preferredStyle: .alert
         )
 
-        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: L10n.Common.ok, style: .default) { [weak self] _ in
             self?.viewModel.clearError()
         })
 
@@ -315,8 +315,8 @@ final class RepositoriesViewController: UIViewController, RepositoriesViewContro
 
     private func showSortOptions() {
         let alertController = UIAlertController(
-            title: "Sort Repositories",
-            message: "Choose how to sort the list",
+            title: L10n.Repositories.Sort.title,
+            message: L10n.Repositories.Sort.message,
             preferredStyle: .actionSheet
         )
 

@@ -1,0 +1,53 @@
+/*
+  Localizable.strings
+  GithubExplorer
+
+  Created by Tiago Antunes on 24/06/2026.
+  Copyright © 2026 Tiago Antunes. All rights reserved.
+*/
+
+// MARK: - Repositories List Screen
+
+"repositories.title" = "Github Repositories";
+"repositories.search.placeholder" = "Search by language (e.g., Swift, Rust)";
+
+// Empty States
+"repositories.empty.title" = "No Repositories Found";
+"repositories.empty.message" = "Try searching for a different programming language";
+
+// Error States
+"repositories.error.title" = "Something Went Wrong";
+"repositories.error.retry" = "Retry";
+
+// Sort Options
+"repositories.sort.title" = "Sort Repositories";
+"repositories.sort.message" = "Choose how to sort the list";
+"repositories.sort.stars" = "Stars";
+"repositories.sort.forks" = "Forks";
+"repositories.sort.updated" = "Last Updated";
+
+// MARK: - Repository Detail Screen
+
+"detail.description.title" = "Description";
+"detail.statistics.title" = "Statistics";
+"detail.statistics.stars" = "Stars";
+"detail.statistics.forks" = "Forks";
+"detail.details.title" = "Details";
+"detail.details.language" = "Language";
+"detail.details.lastUpdated" = "Last Updated";
+"detail.github.title" = "View on GitHub";
+
+// MARK: - Common
+
+"common.loading" = "Loading...";
+"common.error" = "Error";
+"common.ok" = "OK";
+"common.cancel" = "Cancel";
+
+// MARK: - Network Errors
+
+"error.network" = "Network connection failed. Please check your internet connection.";
+"error.rateLimit" = "Github API rate limit exceeded. Please try again later.";
+"error.invalidResponse" = "Received invalid response from server.";
+"error.decoding" = "Failed to process server response.";
+"error.unknown" = "An unknown error occurred.";

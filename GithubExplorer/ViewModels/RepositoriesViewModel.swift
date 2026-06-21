@@ -76,7 +76,7 @@ final class RepositoriesViewModel: ViewStateProvider {
 
         if let errorMessage = errorMessage, repositories.isEmpty {
             return .error(ViewState.ErrorState(
-                title: "Something Went Wrong",
+                title: L10n.Repositories.Error.title,
                 message: errorMessage,
                 iconName: "exclamationmark.triangle.fill",
                 canRetry: true
@@ -85,8 +85,8 @@ final class RepositoriesViewModel: ViewStateProvider {
 
         if repositories.isEmpty {
             return .empty(ViewState.EmptyState(
-                title: "No Repositories Found",
-                message: "Try searching for a different programming language",
+                title: L10n.Repositories.Empty.title,
+                message: L10n.Repositories.Empty.message,
                 iconName: "magnifyingglass"
             ))
         }

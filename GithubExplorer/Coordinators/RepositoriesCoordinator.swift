@@ -10,8 +10,8 @@ import UIKit
 import SwiftUI
 
 /// Coordinator for the repositories list and detail screens
-final class RepositoriesCoordinator: NSObject {
-    private let navigationController: UINavigationController
+final class RepositoriesCoordinator: NSObject, NavigationCoordinator {
+    let navigationController: UINavigationController
     private let dependencyContainer: DependencyContainer
     private var selectedCell: RepositoryCell?
 
@@ -21,6 +21,8 @@ final class RepositoriesCoordinator: NSObject {
         super.init()
         self.navigationController.delegate = self
     }
+
+    // MARK: - Coordinator
 
     func start() {
         let viewModel = self.dependencyContainer.makeRepositoriesViewModel()

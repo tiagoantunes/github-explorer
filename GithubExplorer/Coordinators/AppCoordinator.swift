@@ -9,7 +9,7 @@
 import UIKit
 
 /// Main app coordinator that manages the app's navigation flow
-final class AppCoordinator {
+final class AppCoordinator: Coordinator {
     private let window: UIWindow
     private let dependencyContainer: DependencyContainer
     private var repositoriesCoordinator: RepositoriesCoordinator?
@@ -18,6 +18,8 @@ final class AppCoordinator {
         self.window = window
         self.dependencyContainer = dependencyContainer
     }
+
+    // MARK: - Coordinator
 
     func start() {
         let navigationController = UINavigationController()

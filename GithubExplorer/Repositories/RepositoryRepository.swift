@@ -52,13 +52,14 @@ final class RepositoryRepository: RepositoryRepositoryProtocol {
         } catch {
             Logger.warning("Network fetch failed, checking for expired cache", log: Logger.cache)
 
-            // If network fails and we have expired cache, use it as fallback
-            if let cachedRepositories = try? self.cache.load(sortBy: sortBy), !cachedRepositories.isEmpty {
+            // Only use cache fallback if this wasn't a forced refresh
+            // Force refresh means user explicitly wants fresh data, so we should fail rather than show stale data
+            if !forceRefresh, let cachedRepositories = try? self.cache.load(sortBy: sortBy), !cachedRepositories.isEmpty {
                 Logger.info("Using expired cache with \(cachedRepositories.count) repositories as fallback", log: Logger.cache)
                 return cachedRepositories
             }
 
-            Logger.error("No cache available, throwing error", error: error, log: Logger.cache)
+            Logger.error("No cache available or force refresh requested, throwing error", error: error, log: Logger.cache)
             throw error
         }
     }

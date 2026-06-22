@@ -11,9 +11,17 @@ import Foundation
 // MARK: - View State Protocol
 
 /// Generic view state for list screens
+enum PaginationState: Equatable {
+    case idle
+    case loading
+    case error(message: String)
+    case reachedEnd
+}
+
 enum ViewState<Content> {
     case loading
-    case content(Content)
+    case content(Content, pagination: PaginationState)
+    case contentWithRefreshError(Content, errorMessage: String, pagination: PaginationState)
     case empty(EmptyState)
     case error(ErrorState)
 
@@ -46,24 +54,32 @@ final class RepositoriesViewModel: ViewStateProvider {
 
     var repositories: [Repository] = []
     var isLoading = false
-    var isLoadingMore = false
     var errorMessage: String?
-    var paginationError: String?
 
     private let repository: RepositoryRepositoryProtocol
     private var currentPage = 1
     private var currentSearchLanguage: String?
     private(set) var canLoadMore = true
     private(set) var currentSortOption: SortOption = .stars
+    private var isLoadingMore = false
+    private var paginationErrorMessage: String?
 
-    /// Whether we should trigger automatic load more (no error, can load more, not already loading)
-    var shouldLoadMore: Bool {
-        return self.canLoadMore && !self.isLoadingMore && !self.isLoading && self.paginationError == nil
+    /// Computed pagination state based on loading and error flags
+    private var paginationState: PaginationState {
+        if isLoadingMore {
+            return .loading
+        } else if let errorMessage = paginationErrorMessage {
+            return .error(message: errorMessage)
+        } else if !canLoadMore {
+            return .reachedEnd
+        } else {
+            return .idle
+        }
     }
 
-    /// Whether the pagination footer should be visible (loading or error state)
-    var showPaginationFooter: Bool {
-        return self.isLoadingMore || self.paginationError != nil
+    /// Whether we should trigger automatic load more
+    var shouldLoadMore: Bool {
+        return self.canLoadMore && !self.isLoadingMore && !self.isLoading && self.paginationErrorMessage == nil
     }
 
     // MARK: - View State
@@ -91,7 +107,13 @@ final class RepositoriesViewModel: ViewStateProvider {
             ))
         }
 
-        return .content(repositories)
+        // If we have repositories AND an error message, it means force refresh failed
+        // Show content with an alert about the refresh failure
+        if let errorMessage = errorMessage {
+            return .contentWithRefreshError(repositories, errorMessage: errorMessage, pagination: paginationState)
+        }
+
+        return .content(repositories, pagination: paginationState)
     }
 
     init(repository: RepositoryRepositoryProtocol) {
@@ -118,14 +140,20 @@ final class RepositoriesViewModel: ViewStateProvider {
             Logger.info("Loaded \(self.repositories.count) popular repositories", log: Logger.viewModel)
         } catch let error as NetworkError {
             Logger.error("Failed to load repositories", error: error, log: Logger.viewModel)
-            self.repositories = [] // Clear results on error
+
+            if self.repositories.isEmpty {
+                self.repositories = []
+            }
+
             self.errorMessage = error.localizedDescription
-            self.canLoadMore = false
         } catch {
             Logger.error("Failed to load repositories", error: error, log: Logger.viewModel)
-            self.repositories = [] // Clear results on error
+
+            if self.repositories.isEmpty {
+                self.repositories = []
+            }
+
             self.errorMessage = error.localizedDescription
-            self.canLoadMore = false
         }
     }
 
@@ -155,14 +183,12 @@ final class RepositoriesViewModel: ViewStateProvider {
             self.canLoadMore = self.repositories.count >= 30
         } catch let error as NetworkError {
             Logger.error("Search failed for language '\(language)'", error: error, log: Logger.viewModel)
-            self.repositories = [] // Clear results on error
+            self.repositories = []
             self.errorMessage = error.localizedDescription
-            self.canLoadMore = false
         } catch {
             Logger.error("Search failed for language '\(language)'", error: error, log: Logger.viewModel)
-            self.repositories = [] // Clear results on error
+            self.repositories = []
             self.errorMessage = error.localizedDescription
-            self.canLoadMore = false
         }
     }
 
@@ -216,11 +242,11 @@ final class RepositoriesViewModel: ViewStateProvider {
         } catch let error as NetworkError {
             // Store pagination error for display
             Logger.error("Pagination failed on page \(self.currentPage)", error: error, log: Logger.viewModel)
-            self.paginationError = error.localizedDescription
+            self.paginationErrorMessage = error.localizedDescription
             self.currentPage -= 1 // Rollback page increment so retry works
         } catch {
             Logger.error("Pagination failed on page \(self.currentPage)", error: error, log: Logger.viewModel)
-            self.paginationError = error.localizedDescription
+            self.paginationErrorMessage = error.localizedDescription
             self.currentPage -= 1 // Rollback page increment so retry works
         }
     }
@@ -232,14 +258,14 @@ final class RepositoriesViewModel: ViewStateProvider {
 
     /// Clears pagination error
     func clearPaginationError() {
-        self.paginationError = nil
+        self.paginationErrorMessage = nil
     }
 
     /// Retries loading more repositories after a pagination error
     @MainActor
     func retryLoadMore() async {
         Logger.info("Retrying pagination after error", log: Logger.viewModel)
-        self.paginationError = nil
+        self.paginationErrorMessage = nil
         await self.loadMoreRepositories()
     }
 

@@ -43,13 +43,21 @@ extension RepositoriesViewController: UICollectionViewDataSource {
             return UICollectionReusableView()
         }
 
-        // Configure footer based on ViewModel state only (proper encapsulation)
-        if self.viewModel.showPaginationFooter {
-            footer.configure(isLoading: self.viewModel.isLoadingMore, error: self.viewModel.paginationError)
-            footer.onRetry = { [weak self] in
-                self?.handleLoadMoreRetry()
+        // Configure footer based on pagination state from ViewState (single source of truth)
+        switch self.viewModel.viewState {
+        case .content(_, let pagination), .contentWithRefreshError(_, _, let pagination):
+            switch pagination {
+            case .idle, .reachedEnd:
+                footer.configure(isLoading: false, error: nil)
+            case .loading:
+                footer.configure(isLoading: true, error: nil)
+            case .error(let message):
+                footer.configure(isLoading: false, error: message)
+                footer.onRetry = { [weak self] in
+                    self?.handleLoadMoreRetry()
+                }
             }
-        } else {
+        default:
             footer.configure(isLoading: false, error: nil)
         }
 

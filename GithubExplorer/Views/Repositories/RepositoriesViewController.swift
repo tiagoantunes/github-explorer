@@ -212,8 +212,14 @@ final class RepositoriesViewController: UIViewController, RepositoriesViewContro
         case .loading:
             self.showLoadingState()
 
-        case .content(let repositories):
+        case .content(let repositories, let pagination):
             self.showContentState(repositories: repositories)
+            self.handlePaginationState(pagination)
+
+        case .contentWithRefreshError(let repositories, let errorMessage, let pagination):
+            self.showContentState(repositories: repositories)
+            self.showErrorAlert(errorMessage)
+            self.handlePaginationState(pagination)
 
         case .empty(let state):
             self.showEmptyState(state)
@@ -221,6 +227,12 @@ final class RepositoriesViewController: UIViewController, RepositoriesViewContro
         case .error(let state):
             self.showErrorState(state)
         }
+    }
+
+    private func handlePaginationState(_ state: PaginationState) {
+        // Footer visibility and state will be managed by collection view
+        // The footer will query pagination state when needed
+        self.collectionView.reloadData() // Refresh footer if visible
     }
 
     private func showLoadingState() {

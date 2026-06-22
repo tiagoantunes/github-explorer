@@ -34,13 +34,8 @@ actor GithubAPIClient: GithubAPIClientProtocol {
         Logger.debug("Fetching public repositories with since=\(since), sortBy=\(sortBy)", log: Logger.network)
 
         // Use search API to get repositories with complete data
-        // Since parameter is not used with search API, using page 1
-        guard let url = APIEndpoint.searchRepositories(
-            language: "stars:>1000",
-            sort: sortBy,
-            perPage: 30,
-            page: 1
-        ).url else {
+        let endpoint = APIEndpoint.popularRepositories(sort: sortBy, perPage: 30, page: 1)
+        guard let url = endpoint.url else {
             Logger.error("Invalid URL for fetchPublicRepositories", log: Logger.network)
             throw NetworkError.invalidURL
         }
@@ -60,12 +55,8 @@ actor GithubAPIClient: GithubAPIClientProtocol {
     func searchRepositories(language: String, page: Int = 1, sortBy: String = "stars") async throws -> [Repository] {
         Logger.debug("Searching repositories: language='\(language)', page=\(page), sortBy=\(sortBy)", log: Logger.network)
 
-        guard let url = APIEndpoint.searchRepositories(
-            language: language,
-            sort: sortBy,
-            perPage: 30,
-            page: page
-        ).url else {
+        let endpoint = APIEndpoint.searchByLanguage(language, sort: sortBy, perPage: 30, page: page)
+        guard let url = endpoint.url else {
             Logger.error("Invalid URL for searchRepositories with language='\(language)'", log: Logger.network)
             throw NetworkError.invalidURL
         }

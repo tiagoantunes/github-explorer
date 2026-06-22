@@ -193,7 +193,6 @@ final class RepositoriesViewModelTests: XCTestCase {
     func testLoadMoreRepositories_Success() async {
         // GIVEN
         let firstPageRepositories = self.createMockRepositories()
-        let secondPageRepositories = self.createSecondPageRepositories()
 
         // Setup first page with 30 items to enable loadMore
         let fullFirstPage = Array(repeating: firstPageRepositories, count: 15).flatMap { $0 }
@@ -203,17 +202,18 @@ final class RepositoriesViewModelTests: XCTestCase {
         XCTAssertEqual(self.mockRepository.lastSearchPage, 1, "First page should be 1")
         XCTAssertTrue(self.sut.canLoadMore, "Should be able to load more after full page")
 
-        // WHEN - Load second page
-        self.mockRepository.searchRepositoriesResult = .success(secondPageRepositories)
+        // WHEN - Load second page (also full to keep canLoadMore true)
+        let fullSecondPage = Array(repeating: self.createSecondPageRepositories(), count: 15).flatMap { $0 }
+        self.mockRepository.searchRepositoriesResult = .success(fullSecondPage)
         await self.sut.loadMoreRepositories()
 
         // THEN
-        XCTAssertEqual(self.sut.repositories.count, fullFirstPage.count + 2, "Should have appended second page repositories")
+        XCTAssertEqual(self.sut.repositories.count, fullFirstPage.count + fullSecondPage.count, "Should have appended second page repositories")
         XCTAssertEqual(self.mockRepository.lastSearchPage, 2, "Should request page 2")
 
-        // Verify pagination state is idle (not loading)
+        // Verify pagination state is idle (not loading) since we got full page
         if case .content(_, let pagination) = self.sut.viewState {
-            XCTAssertEqual(pagination, .idle, "Pagination should be idle after completion")
+            XCTAssertEqual(pagination, .idle, "Pagination should be idle after completion with full page")
         } else {
             XCTFail("Expected content state with pagination")
         }
@@ -271,10 +271,12 @@ final class RepositoriesViewModelTests: XCTestCase {
     }
 
     func testLoadMoreRepositories_HandlesFailureGracefully() async {
-        // GIVEN
-        let mockRepositories = self.createMockRepositories()
-        self.mockRepository.searchRepositoriesResult = .success(mockRepositories)
+        // GIVEN - Need full page (30 items) to enable loadMore
+        let fullPage = Array(repeating: self.createMockRepositories(), count: 15).flatMap { $0 }
+        self.mockRepository.searchRepositoriesResult = .success(fullPage)
         await self.sut.searchRepositories(language: "Swift")
+
+        XCTAssertTrue(self.sut.canLoadMore, "Should be able to load more after full page")
 
         // WHEN - Pagination fails
         self.mockRepository.searchRepositoriesResult = .failure(NetworkError.networkError(NSError(domain: "", code: -1)))
@@ -357,12 +359,12 @@ final class RepositoriesViewModelTests: XCTestCase {
     // MARK: - Pull-to-Refresh (Force Refresh) Tests
 
     func testLoadRepositories_ForceRefresh_WithExistingData_KeepsCanLoadMore() async {
-        // GIVEN - Initial load succeeded
-        let mockRepositories = self.createMockRepositories()
-        self.mockRepository.fetchRepositoriesResult = .success(mockRepositories)
+        // GIVEN - Initial load succeeded with full page
+        let fullPage = Array(repeating: self.createMockRepositories(), count: 15).flatMap { $0 }
+        self.mockRepository.fetchRepositoriesResult = .success(fullPage)
         await self.sut.loadRepositories()
 
-        XCTAssertEqual(self.sut.repositories.count, 2, "Should have initial data")
+        XCTAssertEqual(self.sut.repositories.count, 30, "Should have initial data")
         XCTAssertTrue(self.sut.canLoadMore, "Should be able to load more after initial load")
 
         // WHEN - Force refresh fails
@@ -370,7 +372,7 @@ final class RepositoriesViewModelTests: XCTestCase {
         await self.sut.loadRepositories(forceRefresh: true)
 
         // THEN - Should keep existing data and canLoadMore true
-        XCTAssertEqual(self.sut.repositories.count, 2, "Should keep existing data on force refresh failure")
+        XCTAssertEqual(self.sut.repositories.count, 30, "Should keep existing data on force refresh failure")
         XCTAssertTrue(self.sut.canLoadMore, "Should keep canLoadMore true so pagination retry works")
         XCTAssertNotNil(self.sut.errorMessage, "Should show error message for force refresh failure")
     }
@@ -404,7 +406,7 @@ final class RepositoriesViewModelTests: XCTestCase {
     func testPaginationRetry_AfterForceRefreshFailure_StillWorks() async {
         // GIVEN - Initial load succeeded, then pagination succeeded
         let firstPage = Array(repeating: self.createMockRepositories(), count: 15).flatMap { $0 }
-        let secondPage = self.createSecondPageRepositories()
+        let secondPage = Array(repeating: self.createSecondPageRepositories(), count: 15).flatMap { $0 }
 
         self.mockRepository.fetchRepositoriesResult = .success(firstPage)
         await self.sut.loadRepositories()
@@ -413,22 +415,24 @@ final class RepositoriesViewModelTests: XCTestCase {
 
         self.mockRepository.searchRepositoriesResult = .success(secondPage)
         await self.sut.loadMoreRepositories()
-        XCTAssertEqual(self.sut.repositories.count, 32, "Should have appended second page")
+        XCTAssertEqual(self.sut.repositories.count, 60, "Should have appended second page")
+        XCTAssertTrue(self.sut.canLoadMore, "Should still be able to load more after full second page")
 
         // WHEN - Force refresh fails (simulating pull-to-refresh offline)
         self.mockRepository.fetchRepositoriesResult = .failure(NetworkError.networkError(NSError(domain: "", code: -1009)))
         await self.sut.loadRepositories(forceRefresh: true)
 
         // THEN - Should keep data and canLoadMore for pagination retry
-        XCTAssertEqual(self.sut.repositories.count, 32, "Should keep existing data")
+        XCTAssertEqual(self.sut.repositories.count, 60, "Should keep existing data")
         XCTAssertTrue(self.sut.canLoadMore, "Pagination retry should still work after force refresh failure")
         XCTAssertNotNil(self.sut.errorMessage, "Should show force refresh error")
 
-        // AND - Pagination retry should work
+        // AND - Pagination retry should work (load partial third page)
         let thirdPage = [self.createMockRepositories()[0]]
         self.mockRepository.searchRepositoriesResult = .success(thirdPage)
         await self.sut.loadMoreRepositories()
-        XCTAssertEqual(self.sut.repositories.count, 33, "Pagination retry should work")
+        XCTAssertEqual(self.sut.repositories.count, 61, "Pagination retry should work")
+        XCTAssertFalse(self.sut.canLoadMore, "Should reach end after partial page")
     }
 
     // MARK: - Helper Methods

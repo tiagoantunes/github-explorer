@@ -8,38 +8,109 @@
 
 import Foundation
 
-/// Github API endpoints
+/// Represents query parameters for API requests
+struct APIQueryParameters {
+    private var parameters: [String: String] = [:]
+
+    mutating func add(_ key: String, value: String) {
+        self.parameters[key] = value
+    }
+
+    mutating func add(_ key: String, value: Int) {
+        self.parameters[key] = String(value)
+    }
+
+    var queryItems: [URLQueryItem] {
+        return self.parameters.map { URLQueryItem(name: $0.key, value: $0.value) }
+    }
+}
+
+/// Github API endpoints with clean separation of path and parameters
 enum APIEndpoint {
     case publicRepositories(since: Int)
-    case searchRepositories(language: String, sort: String, perPage: Int, page: Int)
+    case searchRepositories(query: String, parameters: SearchParameters)
     case repositoryDetails(owner: String, repo: String)
 
-    var url: URL? {
-        let baseURL = "https://api.github.com"
-        let path: String
+    /// Search parameters for repository search
+    struct SearchParameters {
+        let sort: String
+        let perPage: Int
+        let page: Int
+
+        init(sort: String = "stars", perPage: Int = 30, page: Int = 1) {
+            self.sort = sort
+            self.perPage = perPage
+            self.page = page
+        }
+    }
+
+    // MARK: - Base URL
+
+    private static let baseURL = "https://api.github.com"
+
+    // MARK: - Path
+
+    private var path: String {
+        switch self {
+        case .publicRepositories:
+            return "/repositories"
+        case .searchRepositories:
+            return "/search/repositories"
+        case .repositoryDetails(let owner, let repo):
+            return "/repos/\(owner)/\(repo)"
+        }
+    }
+
+    // MARK: - Query Parameters
+
+    private var queryParameters: APIQueryParameters {
+        var params = APIQueryParameters()
 
         switch self {
         case .publicRepositories(let since):
-            path = "/repositories?since=\(since)"
-        case .searchRepositories(let language, let sort, let perPage, let page):
-            // Support both language search and general queries (like "stars:>1000")
-            let query: String
-            if language.contains(":") {
-                // Already a query string (e.g., "stars:>1000")
-                query = language
-            } else {
-                // Language search
-                query = "language:\(language)"
-            }
+            params.add("since", value: since)
 
-            guard let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
-                return nil
-            }
-            path = "/search/repositories?q=\(encodedQuery)&sort=\(sort)&per_page=\(perPage)&page=\(page)"
-        case .repositoryDetails(let owner, let repo):
-            path = "/repos/\(owner)/\(repo)"
+        case .searchRepositories(let query, let parameters):
+            params.add("q", value: query)
+            params.add("sort", value: parameters.sort)
+            params.add("per_page", value: parameters.perPage)
+            params.add("page", value: parameters.page)
+
+        case .repositoryDetails:
+            break // No query parameters
         }
 
-        return URL(string: baseURL + path)
+        return params
+    }
+
+    // MARK: - URL Construction
+
+    var url: URL? {
+        var components = URLComponents(string: Self.baseURL + self.path)
+
+        let queryItems = self.queryParameters.queryItems
+        if !queryItems.isEmpty {
+            components?.queryItems = queryItems
+        }
+
+        return components?.url
+    }
+}
+
+// MARK: - Convenience Initializers
+
+extension APIEndpoint {
+    /// Creates a search endpoint for repositories by language
+    static func searchByLanguage(_ language: String, sort: String = "stars", perPage: Int = 30, page: Int = 1) -> APIEndpoint {
+        let query = "language:\(language)"
+        let parameters = SearchParameters(sort: sort, perPage: perPage, page: page)
+        return .searchRepositories(query: query, parameters: parameters)
+    }
+
+    /// Creates a search endpoint for popular repositories (stars > 1000)
+    static func popularRepositories(sort: String = "stars", perPage: Int = 30, page: Int = 1) -> APIEndpoint {
+        let query = "stars:>1000"
+        let parameters = SearchParameters(sort: sort, perPage: perPage, page: page)
+        return .searchRepositories(query: query, parameters: parameters)
     }
 }

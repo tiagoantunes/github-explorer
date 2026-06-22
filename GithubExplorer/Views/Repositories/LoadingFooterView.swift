@@ -14,14 +14,14 @@ final class LoadingFooterView: UICollectionReusableView {
 
     // MARK: - UI Components
 
-    private let activityIndicator: UIActivityIndicatorView = {
+    let activityIndicator: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .medium)
         indicator.translatesAutoresizingMaskIntoConstraints = false
         indicator.hidesWhenStopped = true
         return indicator
     }()
 
-    private let errorLabel: UILabel = {
+    let errorLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 14)
@@ -31,7 +31,7 @@ final class LoadingFooterView: UICollectionReusableView {
         return label
     }()
 
-    private let retryButton: UIButton = {
+    let retryButton: UIButton = {
         var config = UIButton.Configuration.filled()
         config.title = "Retry"
         config.baseBackgroundColor = .systemBlue

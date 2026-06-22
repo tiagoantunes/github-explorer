@@ -23,7 +23,7 @@ final class RepositoryCell: UICollectionViewCell {
         return view
     }()
 
-    private let avatarImageView: UIImageView = {
+    let avatarImageView: UIImageView = {
         let imageView = UIImageView()
         imageView.translatesAutoresizingMaskIntoConstraints = false
         imageView.contentMode = .scaleAspectFill
@@ -33,7 +33,7 @@ final class RepositoryCell: UICollectionViewCell {
         return imageView
     }()
 
-    private let nameLabel: UILabel = {
+    let nameLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 16, weight: .semibold)
@@ -41,7 +41,7 @@ final class RepositoryCell: UICollectionViewCell {
         return label
     }()
 
-    private let descriptionLabel: UILabel = {
+    let descriptionLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 14, weight: .regular)
@@ -50,7 +50,7 @@ final class RepositoryCell: UICollectionViewCell {
         return label
     }()
 
-    private let starsLabel: UILabel = {
+    let starsLabel: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 12, weight: .regular)

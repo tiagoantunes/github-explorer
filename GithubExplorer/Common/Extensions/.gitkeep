@@ -1,0 +1,13 @@
+# Extensions
+
+This directory is reserved for UIKit/Foundation extensions.
+
+## Purpose
+- UIKit extensions (e.g., `UIImageView+AsyncLoad.swift`)
+- Foundation extensions (e.g., `String+Validation.swift`)
+- SwiftUI extensions (e.g., `View+Modifiers.swift`)
+
+## Guidelines
+- Keep extensions focused and single-purpose
+- Use descriptive names (e.g., `Date+Formatting.swift`, not `DateExtensions.swift`)
+- Document complex extensions with inline comments

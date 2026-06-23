@@ -9,7 +9,7 @@
 import Foundation
 
 // Note: This file intentionally has no imports beyond Foundation.
-// All types (GithubAPIClient, RepositoryRepository, etc.) are resolved
+// All types (GithubAPIClient, RepositoriesDataSource, etc.) are resolved
 // through the module's internal visibility.
 
 /// Dependency Injection Container for managing app dependencies
@@ -32,14 +32,14 @@ final class DependencyContainer {
 
     /// Creates a repository instance with injected dependencies
     /// - Returns: Repository with API client and cache injected
-    func makeRepositoryRepository() -> RepositoryRepositoryProtocol {
-        return RepositoryRepository(apiClient: self.apiClient, cache: self.cache)
+    func makeRepositoriesDataSource() -> RepositoriesDataSourceProtocol {
+        return RepositoriesDataSource(apiClient: self.apiClient, cache: self.cache)
     }
 
     /// Creates a RepositoriesViewModel with injected repository
     /// - Returns: ViewModel for repositories list screen
     func makeRepositoriesViewModel() -> RepositoriesViewModel {
-        return RepositoriesViewModel(repository: self.makeRepositoryRepository())
+        return RepositoriesViewModel(repository: self.makeRepositoriesDataSource())
     }
 
     /// Creates a RepositoryDetailViewModel with the given repository data

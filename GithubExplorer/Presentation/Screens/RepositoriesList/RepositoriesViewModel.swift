@@ -178,7 +178,7 @@ final class RepositoriesViewModel: ViewStateProvider {
             } else {
                 // Loading popular repos (initial screen)
                 Logger.debug("Loading more popular repositories", log: Logger.viewModel)
-                newRepositories = try await self.repository.searchRepositories(language: "stars:>1000", page: self.currentPage, sortBy: self.currentSortOption)
+                newRepositories = try await self.repository.fetchPopularRepositories(page: self.currentPage, sortBy: self.currentSortOption)
             }
 
             Logger.info("Loaded \(newRepositories.count) repositories on page \(self.currentPage)", log: Logger.viewModel)

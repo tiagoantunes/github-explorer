@@ -60,27 +60,27 @@ final class RepositoriesDataSourceTests: XCTestCase {
     func testFetchRepositories_Success() async throws {
         // GIVEN
         let mockRepositories = self.createMockRepositories()
-        self.mockAPIClient.fetchPublicRepositoriesResult = .success(mockRepositories)
+        self.mockAPIClient.fetchPopularRepositoriesResult = .success(mockRepositories)
 
         // WHEN
         let repositories = try await self.sut.fetchRepositories()
 
         // THEN
-        XCTAssertTrue(self.mockAPIClient.fetchPublicRepositoriesCalled, "API client's fetchPublicRepositories should be called")
+        XCTAssertTrue(self.mockAPIClient.fetchPopularRepositoriesCalled, "API client's fetchPopularRepositories should be called")
         XCTAssertEqual(repositories.count, 2, "Should return 2 repositories")
         XCTAssertEqual(repositories[0].name, "rails")
     }
 
     func testFetchRepositories_Failure() async {
         // GIVEN
-        self.mockAPIClient.fetchPublicRepositoriesResult = .failure(NetworkError.invalidResponse)
+        self.mockAPIClient.fetchPopularRepositoriesResult = .failure(NetworkError.invalidResponse)
 
         // WHEN/THEN
         do {
             _ = try await self.sut.fetchRepositories()
             XCTFail("Should throw error")
         } catch {
-            XCTAssertTrue(self.mockAPIClient.fetchPublicRepositoriesCalled, "API client's fetchPublicRepositories should be called")
+            XCTAssertTrue(self.mockAPIClient.fetchPopularRepositoriesCalled, "API client's fetchPopularRepositories should be called")
         }
     }
 

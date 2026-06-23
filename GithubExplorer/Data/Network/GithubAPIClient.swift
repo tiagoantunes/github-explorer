@@ -10,8 +10,8 @@ import Foundation
 
 /// Protocol for Github API client operations
 protocol GithubAPIClientProtocol {
-    func fetchPublicRepositories(since: Int, sortBy: String) async throws -> [Repository]
     func searchRepositories(language: String, page: Int, sortBy: String) async throws -> [Repository]
+    func fetchPopularRepositories(page: Int, sortBy: String) async throws -> [Repository]
 }
 
 /// Github API client using URLSession with async/await
@@ -22,28 +22,6 @@ actor GithubAPIClient: GithubAPIClientProtocol {
     init(session: URLSession = .shared) {
         self.session = session
         self.decoder = JSONDecoder()
-    }
-
-    /// Fetches public repositories from Github
-    /// Note: Uses search API with stars filter since /repositories endpoint lacks needed fields
-    /// - Parameters:
-    ///   - since: The ID of the last repository seen (for pagination)
-    ///   - sortBy: Sort criteria (stars, forks, updated)
-    /// - Returns: Array of repositories
-    func fetchPublicRepositories(since: Int = 0, sortBy: String = "stars") async throws -> [Repository] {
-        Logger.debug("Fetching public repositories with since=\(since), sortBy=\(sortBy)", log: Logger.network)
-
-        // Use search API to get repositories with complete data
-        let endpoint = APIEndpoint.popularRepositories(sort: sortBy, perPage: 30, page: 1)
-        guard let url = endpoint.url else {
-            Logger.error("Invalid URL for fetchPublicRepositories", log: Logger.network)
-            throw NetworkError.invalidURL
-        }
-
-        let responseDTO: SearchResponseDTO = try await performRequest(url: url)
-        let response = responseDTO.toDomain()
-        Logger.info("Fetched \(response.items.count) public repositories with sortBy=\(sortBy)", log: Logger.network)
-        return response.items
     }
 
     /// Searches repositories by programming language
@@ -64,6 +42,26 @@ actor GithubAPIClient: GithubAPIClientProtocol {
         let responseDTO: SearchResponseDTO = try await performRequest(url: url)
         let response = responseDTO.toDomain()
         Logger.info("Search returned \(response.items.count) repositories for language='\(language)' page=\(page) sortBy=\(sortBy)", log: Logger.network)
+        return response.items
+    }
+
+    /// Fetches popular repositories (stars > 1000) with pagination
+    /// - Parameters:
+    ///   - page: The page number for pagination (default: 1)
+    ///   - sortBy: Sort criteria (stars, forks, updated)
+    /// - Returns: Array of popular repositories
+    func fetchPopularRepositories(page: Int = 1, sortBy: String = "stars") async throws -> [Repository] {
+        Logger.debug("Fetching popular repositories: page=\(page), sortBy=\(sortBy)", log: Logger.network)
+
+        let endpoint = APIEndpoint.popularRepositories(sort: sortBy, perPage: 30, page: page)
+        guard let url = endpoint.url else {
+            Logger.error("Invalid URL for fetchPopularRepositories", log: Logger.network)
+            throw NetworkError.invalidURL
+        }
+
+        let responseDTO: SearchResponseDTO = try await performRequest(url: url)
+        let response = responseDTO.toDomain()
+        Logger.info("Fetched \(response.items.count) popular repositories for page=\(page) sortBy=\(sortBy)", log: Logger.network)
         return response.items
     }
 

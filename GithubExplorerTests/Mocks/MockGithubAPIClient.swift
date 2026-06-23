@@ -11,19 +11,24 @@ import Foundation
 
 /// Mock implementation of GithubAPIClient for testing
 final class MockGithubAPIClient: GithubAPIClientProtocol {
-    var fetchPublicRepositoriesResult: Result<[Repository], Error>?
     var searchRepositoriesResult: Result<[Repository], Error>?
-    var fetchPublicRepositoriesCalled = false
+    var fetchPopularRepositoriesResult: Result<[Repository], Error>?
     var searchRepositoriesCalled = false
+    var fetchPopularRepositoriesCalled = false
     var lastSearchLanguage: String?
     var lastSearchPage: Int?
     var lastSearchSortBy: String?
+    var lastPopularPage: Int?
+    var lastPopularSortBy: String?
 
-    func fetchPublicRepositories(since: Int, sortBy: String) async throws -> [Repository] {
-        self.fetchPublicRepositoriesCalled = true
+    func searchRepositories(language: String, page: Int, sortBy: String) async throws -> [Repository] {
+        self.searchRepositoriesCalled = true
+        self.lastSearchLanguage = language
+        self.lastSearchPage = page
+        self.lastSearchSortBy = sortBy
 
-        guard let result = self.fetchPublicRepositoriesResult else {
-            fatalError("fetchPublicRepositoriesResult not set")
+        guard let result = self.searchRepositoriesResult else {
+            fatalError("searchRepositoriesResult not set")
         }
 
         switch result {
@@ -34,14 +39,13 @@ final class MockGithubAPIClient: GithubAPIClientProtocol {
         }
     }
 
-    func searchRepositories(language: String, page: Int, sortBy: String) async throws -> [Repository] {
-        self.searchRepositoriesCalled = true
-        self.lastSearchLanguage = language
-        self.lastSearchPage = page
-        self.lastSearchSortBy = sortBy
+    func fetchPopularRepositories(page: Int, sortBy: String) async throws -> [Repository] {
+        self.fetchPopularRepositoriesCalled = true
+        self.lastPopularPage = page
+        self.lastPopularSortBy = sortBy
 
-        guard let result = self.searchRepositoriesResult else {
-            fatalError("searchRepositoriesResult not set")
+        guard let result = self.fetchPopularRepositoriesResult else {
+            fatalError("fetchPopularRepositoriesResult not set")
         }
 
         switch result {

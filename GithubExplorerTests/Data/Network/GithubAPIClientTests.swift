@@ -31,9 +31,9 @@ final class GithubAPIClientTests: XCTestCase {
 
     // MARK: - Fetch Public Repositories Tests
 
-    func testFetchPublicRepositories_Success() async throws {
+    func testFetchPopularRepositories_Success() async throws {
         // GIVEN
-        // fetchPublicRepositories now uses search API, so return SearchResponse format
+        // fetchPopularRepositories uses search API with stars:>1000 query
         let mockData = self.createMockSearchResponseData()
         MockURLProtocol.requestHandler = { request in
             let response = HTTPURLResponse(
@@ -46,7 +46,7 @@ final class GithubAPIClientTests: XCTestCase {
         }
 
         // WHEN
-        let repositories = try await self.sut.fetchPublicRepositories(since: 0)
+        let repositories = try await self.sut.fetchPopularRepositories(page: 1)
 
         // THEN
         XCTAssertEqual(repositories.count, 1, "Should return 1 repository from search")
@@ -55,7 +55,7 @@ final class GithubAPIClientTests: XCTestCase {
         XCTAssertEqual(repositories[0].stargazersCount, 67000)
     }
 
-    func testFetchPublicRepositories_InvalidResponse() async {
+    func testFetchPopularRepositories_InvalidResponse() async {
         // GIVEN
         MockURLProtocol.requestHandler = { request in
             let response = HTTPURLResponse(
@@ -69,7 +69,7 @@ final class GithubAPIClientTests: XCTestCase {
 
         // WHEN/THEN
         do {
-            _ = try await self.sut.fetchPublicRepositories(since: 0)
+            _ = try await self.sut.fetchPopularRepositories(page: 1)
             XCTFail("Should throw NetworkError.invalidResponse")
         } catch let error as NetworkError {
             if case .invalidResponse = error {
@@ -82,7 +82,7 @@ final class GithubAPIClientTests: XCTestCase {
         }
     }
 
-    func testFetchPublicRepositories_RateLimitExceeded() async {
+    func testFetchPopularRepositories_RateLimitExceeded() async {
         // GIVEN
         let resetTime = Date().addingTimeInterval(3600)
         MockURLProtocol.requestHandler = { request in
@@ -97,7 +97,7 @@ final class GithubAPIClientTests: XCTestCase {
 
         // WHEN/THEN
         do {
-            _ = try await self.sut.fetchPublicRepositories(since: 0)
+            _ = try await self.sut.fetchPopularRepositories(page: 1)
             XCTFail("Should throw NetworkError.rateLimitExceeded")
         } catch let error as NetworkError {
             if case .rateLimitExceeded(let time) = error {
@@ -110,7 +110,7 @@ final class GithubAPIClientTests: XCTestCase {
         }
     }
 
-    func testFetchPublicRepositories_DecodingError() async {
+    func testFetchPopularRepositories_DecodingError() async {
         // GIVEN
         let invalidJSON = "{\"invalid\": \"json\"}".data(using: .utf8)!
         MockURLProtocol.requestHandler = { request in
@@ -125,7 +125,7 @@ final class GithubAPIClientTests: XCTestCase {
 
         // WHEN/THEN
         do {
-            _ = try await self.sut.fetchPublicRepositories(since: 0)
+            _ = try await self.sut.fetchPopularRepositories(page: 1)
             XCTFail("Should throw NetworkError.decodingError")
         } catch let error as NetworkError {
             if case .decodingError = error {

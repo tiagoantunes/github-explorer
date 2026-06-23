@@ -12,6 +12,7 @@ import Foundation
 protocol RepositoriesDataSourceProtocol {
     func fetchRepositories(sortBy: SortOption, forceRefresh: Bool) async throws -> [Repository]
     func searchRepositories(language: String, page: Int, sortBy: SortOption) async throws -> [Repository]
+    func fetchPopularRepositories(page: Int, sortBy: SortOption) async throws -> [Repository]
 }
 
 /// Data source that coordinates between network and cache for repository data
@@ -40,9 +41,9 @@ final class RepositoriesDataSource: RepositoriesDataSourceProtocol {
 
         Logger.debug("Cache \(forceRefresh ? "bypassed" : "miss or empty"), fetching from network", log: Logger.cache)
 
-        // Fetch from network
+        // Fetch from network (page 1 is the first page in GitHub API)
         do {
-            let repositories = try await self.apiClient.fetchPublicRepositories(since: 0, sortBy: sortBy.apiValue)
+            let repositories = try await self.apiClient.fetchPopularRepositories(page: 1, sortBy: sortBy.apiValue)
 
             // Save to cache
             try? self.cache.save(repositories, sortBy: sortBy)
@@ -74,5 +75,16 @@ final class RepositoriesDataSource: RepositoriesDataSourceProtocol {
         Logger.debug("Repository layer: searching for language='\(language)', page=\(page), sortBy=\(sortBy.apiValue)", log: Logger.viewModel)
         // Search results are not cached as they vary by query
         return try await self.apiClient.searchRepositories(language: language, page: page, sortBy: sortBy.apiValue)
+    }
+
+    /// Fetches popular repositories (stars > 1000) with pagination
+    /// - Parameters:
+    ///   - page: The page number for pagination
+    ///   - sortBy: Sort criteria (stars, forks, updated)
+    /// - Returns: Array of popular repositories
+    func fetchPopularRepositories(page: Int = 1, sortBy: SortOption = .stars) async throws -> [Repository] {
+        Logger.debug("Repository layer: fetching popular repositories, page=\(page), sortBy=\(sortBy.apiValue)", log: Logger.viewModel)
+        // Use search API with stars:>1000 query for pagination
+        return try await self.apiClient.fetchPopularRepositories(page: page, sortBy: sortBy.apiValue)
     }
 }
